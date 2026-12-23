@@ -122,8 +122,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 One step of a pipeline — a serializable recipe for an op application.
 
 A [`TransformSpec`](#ef.config.TransformSpec) names *which op* (`op`, a key resolved through
-the [`ArtifactGraph`](ef.artifact_graph.html.md#ef.artifact_graph.ArtifactGraph)’s `ops` registry), \*at which
-version\* (`op_version` — it participates in every downstream hash), and
+the [`ArtifactGraph`](ef.artifact_graph.html.md#ef.artifact_graph.ArtifactGraph)’s `ops` registry), *at which
+version* (`op_version` — it participates in every downstream hash), and
 *with which keyword params* (`params`). It does **not** record the step’s
 inputs: those are wired structurally by the [`PipelineSpec`](#ef.config.PipelineSpec) (the embed
 step consumes the segment step’s output). It is the per-step counterpart of
@@ -211,7 +211,7 @@ what makes a content hash built from it correct.
 {'segments': 'seg-1', 'input_type': 'document', 'dim': None}
 ```
 
-### ef.config.step_params(op, raw_params=None, , n_inputs=1)
+### ef.config.step_params(op, raw_params=None, `*`, n_inputs=1)
 
 The canonical *keyword* params of an op step — its inputs dropped.
 

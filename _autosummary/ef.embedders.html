@@ -308,8 +308,8 @@ returns a genuinely pending one. Either way the caller sees one shape.</p>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Protocol" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>Structural type for an embedder: a batch callable plus metadata.</p>
 <p>An embedder maps <code class="docutils literal notranslate"><span class="pre">Iterable[str]</span></code> to an <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">dim)</span></code>.
-The four metadata attributes are the single source of truth *on the object
-itself* — no global registry, no config singleton.</p>
+The four metadata attributes are the single source of truth <em>on the object
+itself</em> — no global registry, no config singleton.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="ef.embedders.Embedder.model_id">
 <span class="sig-name descname"><span class="pre">model_id</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.embedders.Embedder.model_id" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.embedders.Embedder.model_id'">¶</a></dt>
@@ -370,6 +370,7 @@ lazily-probed embedders (e.g. a bare callable of unknown width).</p>
 <span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ef.embedders.</span></span><span class="sig-name descname"><span class="pre">EmbedderError</span></span><a class="reference internal" href="../_modules/ef/embedders.html#EmbedderError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.embedders.EmbedderError" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.embedders.EmbedderError'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Exception</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>Raised for embedder-specific failures (shape mismatch, batch job failure).</p>
+<p><code class="docutils literal notranslate"><span class="pre">status_code</span></code> is the HTTP status when a service answered with one, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 </dd></dl>
 <dl class="py class">
 <dt class="sig sig-object py" id="ef.embedders.FunctionEmbedder">
@@ -585,7 +586,7 @@ order of <code class="docutils literal notranslate"><span class="pre">texts</spa
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=904119ea"></script>
+<script src="../_static/documentation_options.js?v=73657eb8"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

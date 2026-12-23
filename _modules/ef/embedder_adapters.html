@@ -849,562 +849,564 @@
 </span><span id="line-658">    <span class="k">try</span><span class="p">:</span>
 </span><span id="line-659">        <span class="k">with</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
 </span><span id="line-660">            <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
-</span><span id="line-661">    <span class="k">except</span> <span class="n">urllib</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">HTTPError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># pragma: no cover - network error path</span>
+</span><span id="line-661">    <span class="k">except</span> <span class="n">urllib</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">HTTPError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
 </span><span id="line-662">        <span class="n">detail</span> <span class="o">=</span> <span class="n">exc</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">)[:</span><span class="mi">500</span><span class="p">]</span>
-</span><span id="line-663">        <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HTTP </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s2"> from </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">detail</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
-</span><span id="line-664">
-</span><span id="line-665">
-</span><span id="line-666"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_api_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">env_vars</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">factory</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-667"><span class="w">    </span><span class="sd">"""Return ``api_key`` if truthy, else the first set environment variable.</span>
-</span><span id="line-668">
-</span><span id="line-669"><span class="sd">    Raises:</span>
-</span><span id="line-670"><span class="sd">        EmbedderError: if no key is given and none of ``env_vars`` is set —</span>
-</span><span id="line-671"><span class="sd">            immediate, actionable feedback instead of an opaque HTTP 401 later.</span>
-</span><span id="line-672"><span class="sd">    """</span>
-</span><span id="line-673">    <span class="k">if</span> <span class="n">api_key</span><span class="p">:</span>
-</span><span id="line-674">        <span class="k">return</span> <span class="n">api_key</span>
-</span><span id="line-675">    <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">env_vars</span><span class="p">:</span>
-</span><span id="line-676">        <span class="n">value</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="p">)</span>
-</span><span id="line-677">        <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
-</span><span id="line-678">            <span class="k">return</span> <span class="n">value</span>
-</span><span id="line-679">    <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span>
-</span><span id="line-680">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">factory</span><span class="si">}</span><span class="s2"> needs an API key — pass `api_key=` or set "</span>
-</span><span id="line-681">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">' or '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">env_vars</span><span class="p">)</span><span class="si">}</span><span class="s2"> in the environment."</span>
-</span><span id="line-682">    <span class="p">)</span>
-</span><span id="line-683">
-</span><span id="line-684">
-</span><span id="line-685"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_dim</span><span class="p">(</span>
-</span><span id="line-686">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-687">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-688">    <span class="n">native_dims</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
-</span><span id="line-689">    <span class="n">mrl_models</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-690">    <span class="n">provider</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-691"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
-</span><span id="line-692"><span class="w">    </span><span class="sd">"""Resolve an embedder's output width and whether to ask for MRL truncation.</span>
-</span><span id="line-693">
-</span><span id="line-694"><span class="sd">    Returns ``(dim, truncated)``. ``dim`` is the explicit value if given, else</span>
-</span><span id="line-695"><span class="sd">    the model's known native width, else ``None`` (an unknown model with no</span>
-</span><span id="line-696"><span class="sd">    ``dim`` — the width is then inferred from the first response). ``truncated``</span>
-</span><span id="line-697"><span class="sd">    is ``True`` only when a non-native width is requested from a model that</span>
-</span><span id="line-698"><span class="sd">    supports Matryoshka (MRL) truncation.</span>
-</span><span id="line-699">
-</span><span id="line-700"><span class="sd">    Raises:</span>
-</span><span id="line-701"><span class="sd">        EmbedderError: if a non-native ``dim`` is asked of a model that cannot</span>
-</span><span id="line-702"><span class="sd">            truncate.</span>
-</span><span id="line-703">
-</span><span id="line-704"><span class="sd">    &gt;&gt;&gt; _resolve_dim('m', 256, {'m': 1024}, frozenset({'m'}), 'X')</span>
-</span><span id="line-705"><span class="sd">    (256, True)</span>
-</span><span id="line-706"><span class="sd">    &gt;&gt;&gt; _resolve_dim('m', None, {'m': 1024}, frozenset(), 'X')</span>
-</span><span id="line-707"><span class="sd">    (1024, False)</span>
-</span><span id="line-708"><span class="sd">    &gt;&gt;&gt; _resolve_dim('unknown', 700, {}, frozenset(), 'X')</span>
-</span><span id="line-709"><span class="sd">    (700, False)</span>
-</span><span id="line-710"><span class="sd">    """</span>
-</span><span id="line-711">    <span class="n">native</span> <span class="o">=</span> <span class="n">native_dims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
-</span><span id="line-712">    <span class="k">if</span> <span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-713">        <span class="k">return</span> <span class="n">native</span><span class="p">,</span> <span class="kc">False</span>
-</span><span id="line-714">    <span class="k">if</span> <span class="n">native</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">dim</span> <span class="o">==</span> <span class="n">native</span><span class="p">:</span>
-</span><span id="line-715">        <span class="k">return</span> <span class="n">dim</span><span class="p">,</span> <span class="kc">False</span>
-</span><span id="line-716">    <span class="k">if</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">mrl_models</span><span class="p">:</span>
-</span><span id="line-717">        <span class="k">return</span> <span class="n">dim</span><span class="p">,</span> <span class="kc">True</span>
-</span><span id="line-718">    <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span>
-</span><span id="line-719">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">provider</span><span class="si">}</span><span class="s2"> model </span><span class="si">{</span><span class="n">model</span><span class="si">!r}</span><span class="s2"> does not support a custom dimension "</span>
-</span><span id="line-720">        <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2"> != native </span><span class="si">{</span><span class="n">native</span><span class="si">}</span><span class="s2">); omit `dim` or choose an MRL-capable model."</span>
-</span><span id="line-721">    <span class="p">)</span>
-</span><span id="line-722">
-</span><span id="line-723">
-</span><span id="line-724"><span class="c1"># Cohere ---------------------------------------------------------------------</span>
+</span><span id="line-663">        <span class="n">error</span> <span class="o">=</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HTTP </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s2"> from </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">detail</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-664">        <span class="n">error</span><span class="o">.</span><span class="n">status_code</span> <span class="o">=</span> <span class="n">exc</span><span class="o">.</span><span class="n">code</span>  <span class="c1"># lets RetryingEmbedder tell a 429 from a 400</span>
+</span><span id="line-665">        <span class="k">raise</span> <span class="n">error</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+</span><span id="line-666">
+</span><span id="line-667">
+</span><span id="line-668"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_api_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">env_vars</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">factory</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-669"><span class="w">    </span><span class="sd">"""Return ``api_key`` if truthy, else the first set environment variable.</span>
+</span><span id="line-670">
+</span><span id="line-671"><span class="sd">    Raises:</span>
+</span><span id="line-672"><span class="sd">        EmbedderError: if no key is given and none of ``env_vars`` is set —</span>
+</span><span id="line-673"><span class="sd">            immediate, actionable feedback instead of an opaque HTTP 401 later.</span>
+</span><span id="line-674"><span class="sd">    """</span>
+</span><span id="line-675">    <span class="k">if</span> <span class="n">api_key</span><span class="p">:</span>
+</span><span id="line-676">        <span class="k">return</span> <span class="n">api_key</span>
+</span><span id="line-677">    <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">env_vars</span><span class="p">:</span>
+</span><span id="line-678">        <span class="n">value</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">var</span><span class="p">)</span>
+</span><span id="line-679">        <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
+</span><span id="line-680">            <span class="k">return</span> <span class="n">value</span>
+</span><span id="line-681">    <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span>
+</span><span id="line-682">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">factory</span><span class="si">}</span><span class="s2"> needs an API key — pass `api_key=` or set "</span>
+</span><span id="line-683">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">' or '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">env_vars</span><span class="p">)</span><span class="si">}</span><span class="s2"> in the environment."</span>
+</span><span id="line-684">    <span class="p">)</span>
+</span><span id="line-685">
+</span><span id="line-686">
+</span><span id="line-687"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_dim</span><span class="p">(</span>
+</span><span id="line-688">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-689">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-690">    <span class="n">native_dims</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+</span><span id="line-691">    <span class="n">mrl_models</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-692">    <span class="n">provider</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-693"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+</span><span id="line-694"><span class="w">    </span><span class="sd">"""Resolve an embedder's output width and whether to ask for MRL truncation.</span>
+</span><span id="line-695">
+</span><span id="line-696"><span class="sd">    Returns ``(dim, truncated)``. ``dim`` is the explicit value if given, else</span>
+</span><span id="line-697"><span class="sd">    the model's known native width, else ``None`` (an unknown model with no</span>
+</span><span id="line-698"><span class="sd">    ``dim`` — the width is then inferred from the first response). ``truncated``</span>
+</span><span id="line-699"><span class="sd">    is ``True`` only when a non-native width is requested from a model that</span>
+</span><span id="line-700"><span class="sd">    supports Matryoshka (MRL) truncation.</span>
+</span><span id="line-701">
+</span><span id="line-702"><span class="sd">    Raises:</span>
+</span><span id="line-703"><span class="sd">        EmbedderError: if a non-native ``dim`` is asked of a model that cannot</span>
+</span><span id="line-704"><span class="sd">            truncate.</span>
+</span><span id="line-705">
+</span><span id="line-706"><span class="sd">    &gt;&gt;&gt; _resolve_dim('m', 256, {'m': 1024}, frozenset({'m'}), 'X')</span>
+</span><span id="line-707"><span class="sd">    (256, True)</span>
+</span><span id="line-708"><span class="sd">    &gt;&gt;&gt; _resolve_dim('m', None, {'m': 1024}, frozenset(), 'X')</span>
+</span><span id="line-709"><span class="sd">    (1024, False)</span>
+</span><span id="line-710"><span class="sd">    &gt;&gt;&gt; _resolve_dim('unknown', 700, {}, frozenset(), 'X')</span>
+</span><span id="line-711"><span class="sd">    (700, False)</span>
+</span><span id="line-712"><span class="sd">    """</span>
+</span><span id="line-713">    <span class="n">native</span> <span class="o">=</span> <span class="n">native_dims</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+</span><span id="line-714">    <span class="k">if</span> <span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-715">        <span class="k">return</span> <span class="n">native</span><span class="p">,</span> <span class="kc">False</span>
+</span><span id="line-716">    <span class="k">if</span> <span class="n">native</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">dim</span> <span class="o">==</span> <span class="n">native</span><span class="p">:</span>
+</span><span id="line-717">        <span class="k">return</span> <span class="n">dim</span><span class="p">,</span> <span class="kc">False</span>
+</span><span id="line-718">    <span class="k">if</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">mrl_models</span><span class="p">:</span>
+</span><span id="line-719">        <span class="k">return</span> <span class="n">dim</span><span class="p">,</span> <span class="kc">True</span>
+</span><span id="line-720">    <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span>
+</span><span id="line-721">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">provider</span><span class="si">}</span><span class="s2"> model </span><span class="si">{</span><span class="n">model</span><span class="si">!r}</span><span class="s2"> does not support a custom dimension "</span>
+</span><span id="line-722">        <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2"> != native </span><span class="si">{</span><span class="n">native</span><span class="si">}</span><span class="s2">); omit `dim` or choose an MRL-capable model."</span>
+</span><span id="line-723">    <span class="p">)</span>
+</span><span id="line-724">
 </span><span id="line-725">
-</span><span id="line-726"><span class="c1">#: Cohere's text-embeddings endpoint (API v2).</span>
-</span><span id="line-727"><span class="n">_COHERE_EMBED_URL</span> <span class="o">=</span> <span class="s2">"https://api.cohere.com/v2/embed"</span>
-</span><span id="line-728"><span class="c1">#: Native output widths of the Cohere embedding models.</span>
-</span><span id="line-729"><span class="n">_COHERE_NATIVE_DIMS</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-730">    <span class="s2">"embed-v4.0"</span><span class="p">:</span> <span class="mi">1536</span><span class="p">,</span>
-</span><span id="line-731">    <span class="s2">"embed-english-v3.0"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-732">    <span class="s2">"embed-multilingual-v3.0"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-733">    <span class="s2">"embed-english-light-v3.0"</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span>
-</span><span id="line-734">    <span class="s2">"embed-multilingual-light-v3.0"</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span>
-</span><span id="line-735"><span class="p">}</span>
-</span><span id="line-736"><span class="c1">#: Cohere models that support Matryoshka (``output_dimension``) truncation.</span>
-</span><span id="line-737"><span class="n">_COHERE_MRL_MODELS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"embed-v4.0"</span><span class="p">})</span>
-</span><span id="line-738"><span class="c1">#: Cohere's per-request texts cap.</span>
-</span><span id="line-739"><span class="n">_COHERE_MAX_BATCH</span> <span class="o">=</span> <span class="mi">96</span>
-</span><span id="line-740"><span class="c1">#: Canonical :data:`~ef.embedders.InputType` → Cohere's ``input_type`` name.</span>
-</span><span id="line-741"><span class="n">_COHERE_INPUT_TYPE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-742">    <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"search_query"</span><span class="p">,</span>
-</span><span id="line-743">    <span class="s2">"document"</span><span class="p">:</span> <span class="s2">"search_document"</span><span class="p">,</span>
-</span><span id="line-744">    <span class="s2">"classification"</span><span class="p">:</span> <span class="s2">"classification"</span><span class="p">,</span>
-</span><span id="line-745">    <span class="s2">"clustering"</span><span class="p">:</span> <span class="s2">"clustering"</span><span class="p">,</span>
-</span><span id="line-746"><span class="p">}</span>
-</span><span id="line-747">
-</span><span id="line-748">
-</span><span id="line-749"><span class="k">def</span><span class="w"> </span><span class="nf">_cohere_floats</span><span class="p">(</span><span class="n">response</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]:</span>
-</span><span id="line-750"><span class="w">    </span><span class="sd">"""Pull the float vectors out of a Cohere ``/v2/embed`` JSON response."""</span>
-</span><span id="line-751">    <span class="n">embeddings</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"embeddings"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-752">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">embeddings</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-753">        <span class="n">floats</span> <span class="o">=</span> <span class="n">embeddings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"float"</span><span class="p">,</span> <span class="n">embeddings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"float_"</span><span class="p">))</span>
-</span><span id="line-754">        <span class="k">if</span> <span class="n">floats</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-755">            <span class="k">return</span> <span class="n">floats</span>
-</span><span id="line-756">    <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span>
-</span><span id="line-757">        <span class="s2">"Cohere: no float embeddings in the response — expected "</span>
-</span><span id="line-758">        <span class="s2">"{'embeddings': {'float': [...]}}"</span>
-</span><span id="line-759">    <span class="p">)</span>
-</span><span id="line-760">
-</span><span id="line-761">
-</span><span id="line-762"><span class="k">class</span><span class="w"> </span><span class="nc">_CohereEmbedder</span><span class="p">(</span><span class="n">BaseEmbedder</span><span class="p">):</span>
-</span><span id="line-763"><span class="w">    </span><span class="sd">"""Cohere embeddings adapter — see :func:`cohere_embedder`."""</span>
-</span><span id="line-764">
-</span><span id="line-765">    <span class="c1">#: Cohere honors the task hint for every canonical InputType.</span>
-</span><span id="line-766">    <span class="n">honored_input_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-767">        <span class="s2">"query"</span><span class="p">,</span>
-</span><span id="line-768">        <span class="s2">"document"</span><span class="p">,</span>
-</span><span id="line-769">        <span class="s2">"classification"</span><span class="p">,</span>
-</span><span id="line-770">        <span class="s2">"clustering"</span><span class="p">,</span>
-</span><span id="line-771">    <span class="p">)</span>
-</span><span id="line-772">    <span class="n">normalized</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># Cohere does not guarantee unit-norm float vectors</span>
-</span><span id="line-773">
-</span><span id="line-774">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="line-775">        <span class="bp">self</span><span class="p">,</span>
-</span><span id="line-776">        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-777">        <span class="o">*</span><span class="p">,</span>
-</span><span id="line-778">        <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-779">        <span class="n">truncated</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
-</span><span id="line-780">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-781">        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span id="line-782">        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span id="line-783">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-784">        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="line-785">        <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">dim</span>
-</span><span id="line-786">        <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span> <span class="o">=</span> <span class="n">truncated</span>
-</span><span id="line-787">        <span class="bp">self</span><span class="o">.</span><span class="n">model_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"cohere:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">dim</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"cohere:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-788">        <span class="bp">self</span><span class="o">.</span><span class="n">_headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
-</span><span id="line-789">        <span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">_COHERE_MAX_BATCH</span><span class="p">)</span>
-</span><span id="line-790">        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="n">timeout</span>
-</span><span id="line-791">
-</span><span id="line-792">    <span class="k">def</span><span class="w"> </span><span class="nf">_encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-793">        <span class="c1"># Cohere v3+ *requires* input_type; default to the document/index role.</span>
-</span><span id="line-794">        <span class="n">vendor_type</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-795">            <span class="n">_COHERE_INPUT_TYPE</span><span class="p">[</span><span class="n">input_type</span><span class="p">]</span> <span class="k">if</span> <span class="n">input_type</span> <span class="k">else</span> <span class="s2">"search_document"</span>
-</span><span id="line-796">        <span class="p">)</span>
-</span><span id="line-797">        <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-798">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span>
-</span><span id="line-799">            <span class="s2">"texts"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span>
-</span><span id="line-800">            <span class="s2">"input_type"</span><span class="p">:</span> <span class="n">vendor_type</span><span class="p">,</span>
-</span><span id="line-801">            <span class="s2">"embedding_types"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"float"</span><span class="p">],</span>
-</span><span id="line-802">        <span class="p">}</span>
-</span><span id="line-803">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span><span class="p">:</span>
-</span><span id="line-804">            <span class="n">body</span><span class="p">[</span><span class="s2">"output_dimension"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span>
-</span><span id="line-805">        <span class="n">response</span> <span class="o">=</span> <span class="n">_post_json</span><span class="p">(</span>
-</span><span id="line-806">            <span class="n">_COHERE_EMBED_URL</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span>
-</span><span id="line-807">        <span class="p">)</span>
-</span><span id="line-808">        <span class="n">floats</span> <span class="o">=</span> <span class="n">_cohere_floats</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
-</span><span id="line-809">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">floats</span><span class="p">:</span>
-</span><span id="line-810">            <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">floats</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span id="line-811">        <span class="k">return</span> <span class="n">floats</span>
-</span><span id="line-812">
-</span><span id="line-813">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
-</span><span id="line-814">        <span class="bp">self</span><span class="p">,</span>
-</span><span id="line-815">        <span class="n">texts</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-816">        <span class="o">*</span><span class="p">,</span>
-</span><span id="line-817">        <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-818">        <span class="o">**</span><span class="n">backend</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-</span><span id="line-819">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="line-820">        <span class="n">texts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
-</span><span id="line-821">        <span class="k">if</span> <span class="ow">not</span> <span class="n">texts</span><span class="p">:</span>
-</span><span id="line-822">            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-</span><span id="line-823">
-</span><span id="line-824">        <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-825">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_encode</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">input_type</span><span class="o">=</span><span class="n">input_type</span><span class="p">)</span>
-</span><span id="line-826">
-</span><span id="line-827">        <span class="k">return</span> <span class="n">embed_length_sorted</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">encode</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">)</span>
+</span><span id="line-726"><span class="c1"># Cohere ---------------------------------------------------------------------</span>
+</span><span id="line-727">
+</span><span id="line-728"><span class="c1">#: Cohere's text-embeddings endpoint (API v2).</span>
+</span><span id="line-729"><span class="n">_COHERE_EMBED_URL</span> <span class="o">=</span> <span class="s2">"https://api.cohere.com/v2/embed"</span>
+</span><span id="line-730"><span class="c1">#: Native output widths of the Cohere embedding models.</span>
+</span><span id="line-731"><span class="n">_COHERE_NATIVE_DIMS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-732">    <span class="s2">"embed-v4.0"</span><span class="p">:</span> <span class="mi">1536</span><span class="p">,</span>
+</span><span id="line-733">    <span class="s2">"embed-english-v3.0"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-734">    <span class="s2">"embed-multilingual-v3.0"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-735">    <span class="s2">"embed-english-light-v3.0"</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span>
+</span><span id="line-736">    <span class="s2">"embed-multilingual-light-v3.0"</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span>
+</span><span id="line-737"><span class="p">}</span>
+</span><span id="line-738"><span class="c1">#: Cohere models that support Matryoshka (``output_dimension``) truncation.</span>
+</span><span id="line-739"><span class="n">_COHERE_MRL_MODELS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"embed-v4.0"</span><span class="p">})</span>
+</span><span id="line-740"><span class="c1">#: Cohere's per-request texts cap.</span>
+</span><span id="line-741"><span class="n">_COHERE_MAX_BATCH</span> <span class="o">=</span> <span class="mi">96</span>
+</span><span id="line-742"><span class="c1">#: Canonical :data:`~ef.embedders.InputType` → Cohere's ``input_type`` name.</span>
+</span><span id="line-743"><span class="n">_COHERE_INPUT_TYPE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-744">    <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"search_query"</span><span class="p">,</span>
+</span><span id="line-745">    <span class="s2">"document"</span><span class="p">:</span> <span class="s2">"search_document"</span><span class="p">,</span>
+</span><span id="line-746">    <span class="s2">"classification"</span><span class="p">:</span> <span class="s2">"classification"</span><span class="p">,</span>
+</span><span id="line-747">    <span class="s2">"clustering"</span><span class="p">:</span> <span class="s2">"clustering"</span><span class="p">,</span>
+</span><span id="line-748"><span class="p">}</span>
+</span><span id="line-749">
+</span><span id="line-750">
+</span><span id="line-751"><span class="k">def</span><span class="w"> </span><span class="nf">_cohere_floats</span><span class="p">(</span><span class="n">response</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]:</span>
+</span><span id="line-752"><span class="w">    </span><span class="sd">"""Pull the float vectors out of a Cohere ``/v2/embed`` JSON response."""</span>
+</span><span id="line-753">    <span class="n">embeddings</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"embeddings"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-754">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">embeddings</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-755">        <span class="n">floats</span> <span class="o">=</span> <span class="n">embeddings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"float"</span><span class="p">,</span> <span class="n">embeddings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"float_"</span><span class="p">))</span>
+</span><span id="line-756">        <span class="k">if</span> <span class="n">floats</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-757">            <span class="k">return</span> <span class="n">floats</span>
+</span><span id="line-758">    <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span>
+</span><span id="line-759">        <span class="s2">"Cohere: no float embeddings in the response — expected "</span>
+</span><span id="line-760">        <span class="s2">"{'embeddings': {'float': [...]}}"</span>
+</span><span id="line-761">    <span class="p">)</span>
+</span><span id="line-762">
+</span><span id="line-763">
+</span><span id="line-764"><span class="k">class</span><span class="w"> </span><span class="nc">_CohereEmbedder</span><span class="p">(</span><span class="n">BaseEmbedder</span><span class="p">):</span>
+</span><span id="line-765"><span class="w">    </span><span class="sd">"""Cohere embeddings adapter — see :func:`cohere_embedder`."""</span>
+</span><span id="line-766">
+</span><span id="line-767">    <span class="c1">#: Cohere honors the task hint for every canonical InputType.</span>
+</span><span id="line-768">    <span class="n">honored_input_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-769">        <span class="s2">"query"</span><span class="p">,</span>
+</span><span id="line-770">        <span class="s2">"document"</span><span class="p">,</span>
+</span><span id="line-771">        <span class="s2">"classification"</span><span class="p">,</span>
+</span><span id="line-772">        <span class="s2">"clustering"</span><span class="p">,</span>
+</span><span id="line-773">    <span class="p">)</span>
+</span><span id="line-774">    <span class="n">normalized</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># Cohere does not guarantee unit-norm float vectors</span>
+</span><span id="line-775">
+</span><span id="line-776">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="line-777">        <span class="bp">self</span><span class="p">,</span>
+</span><span id="line-778">        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-779">        <span class="o">*</span><span class="p">,</span>
+</span><span id="line-780">        <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-781">        <span class="n">truncated</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+</span><span id="line-782">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-783">        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span id="line-784">        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span id="line-785">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-786">        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="line-787">        <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">dim</span>
+</span><span id="line-788">        <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span> <span class="o">=</span> <span class="n">truncated</span>
+</span><span id="line-789">        <span class="bp">self</span><span class="o">.</span><span class="n">model_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"cohere:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">dim</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"cohere:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-790">        <span class="bp">self</span><span class="o">.</span><span class="n">_headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+</span><span id="line-791">        <span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">_COHERE_MAX_BATCH</span><span class="p">)</span>
+</span><span id="line-792">        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="n">timeout</span>
+</span><span id="line-793">
+</span><span id="line-794">    <span class="k">def</span><span class="w"> </span><span class="nf">_encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-795">        <span class="c1"># Cohere v3+ *requires* input_type; default to the document/index role.</span>
+</span><span id="line-796">        <span class="n">vendor_type</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-797">            <span class="n">_COHERE_INPUT_TYPE</span><span class="p">[</span><span class="n">input_type</span><span class="p">]</span> <span class="k">if</span> <span class="n">input_type</span> <span class="k">else</span> <span class="s2">"search_document"</span>
+</span><span id="line-798">        <span class="p">)</span>
+</span><span id="line-799">        <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-800">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span>
+</span><span id="line-801">            <span class="s2">"texts"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">batch</span><span class="p">),</span>
+</span><span id="line-802">            <span class="s2">"input_type"</span><span class="p">:</span> <span class="n">vendor_type</span><span class="p">,</span>
+</span><span id="line-803">            <span class="s2">"embedding_types"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"float"</span><span class="p">],</span>
+</span><span id="line-804">        <span class="p">}</span>
+</span><span id="line-805">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span><span class="p">:</span>
+</span><span id="line-806">            <span class="n">body</span><span class="p">[</span><span class="s2">"output_dimension"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span>
+</span><span id="line-807">        <span class="n">response</span> <span class="o">=</span> <span class="n">_post_json</span><span class="p">(</span>
+</span><span id="line-808">            <span class="n">_COHERE_EMBED_URL</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span>
+</span><span id="line-809">        <span class="p">)</span>
+</span><span id="line-810">        <span class="n">floats</span> <span class="o">=</span> <span class="n">_cohere_floats</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+</span><span id="line-811">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">floats</span><span class="p">:</span>
+</span><span id="line-812">            <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">floats</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="line-813">        <span class="k">return</span> <span class="n">floats</span>
+</span><span id="line-814">
+</span><span id="line-815">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
+</span><span id="line-816">        <span class="bp">self</span><span class="p">,</span>
+</span><span id="line-817">        <span class="n">texts</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-818">        <span class="o">*</span><span class="p">,</span>
+</span><span id="line-819">        <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-820">        <span class="o">**</span><span class="n">backend</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span id="line-821">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="line-822">        <span class="n">texts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+</span><span id="line-823">        <span class="k">if</span> <span class="ow">not</span> <span class="n">texts</span><span class="p">:</span>
+</span><span id="line-824">            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+</span><span id="line-825">
+</span><span id="line-826">        <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-827">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_encode</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">input_type</span><span class="o">=</span><span class="n">input_type</span><span class="p">)</span>
 </span><span id="line-828">
-</span><span id="line-829">
+</span><span id="line-829">        <span class="k">return</span> <span class="n">embed_length_sorted</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">encode</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">)</span>
+</span><span id="line-830">
+</span><span id="line-831">
 <div class="viewcode-block" id="cohere_embedder">
 <a class="viewcode-back" href="../../_autosummary/ef.embedder_adapters.html#ef.cohere_embedder">[docs]</a>
-</span><span id="line-830"><span class="k">def</span><span class="w"> </span><span class="nf">cohere_embedder</span><span class="p">(</span>
-</span><span id="line-831">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"embed-v4.0"</span><span class="p">,</span>
-</span><span id="line-832">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-833">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-834">    <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-835">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_COHERE_MAX_BATCH</span><span class="p">,</span>
-</span><span id="line-836">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
-</span><span id="line-837"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
-</span><span id="line-838"><span class="w">    </span><span class="sd">"""Build a Cohere-embeddings :class:`~ef.embedders.Embedder`.</span>
-</span><span id="line-839">
-</span><span id="line-840"><span class="sd">    Talks to Cohere's ``/v2/embed`` REST endpoint directly — no ``cohere`` SDK,</span>
-</span><span id="line-841"><span class="sd">    no extra dependency. Cohere's v3+ models *require* a task hint; this adapter</span>
-</span><span id="line-842"><span class="sd">    supplies one for every canonical :data:`~ef.embedders.InputType` and</span>
-</span><span id="line-843"><span class="sd">    defaults to the document role when none is given.</span>
-</span><span id="line-844">
-</span><span id="line-845"><span class="sd">    Args:</span>
-</span><span id="line-846"><span class="sd">        model: A Cohere embedding model name.</span>
-</span><span id="line-847"><span class="sd">        dim: Matryoshka-truncated width (``embed-v4.0`` only). Omit for the</span>
-</span><span id="line-848"><span class="sd">            model's native width. The dim is part of the embedder's identity —</span>
-</span><span id="line-849"><span class="sd">            set it once here, not per call.</span>
-</span><span id="line-850"><span class="sd">        api_key: Cohere API key. Falls back to ``CO_API_KEY`` / ``COHERE_API_KEY``.</span>
-</span><span id="line-851"><span class="sd">        batch_size: Texts per request (capped at Cohere's 96 limit).</span>
-</span><span id="line-852"><span class="sd">        timeout: Per-request timeout in seconds.</span>
-</span><span id="line-853">
-</span><span id="line-854"><span class="sd">    Returns:</span>
-</span><span id="line-855"><span class="sd">        An :class:`~ef.embedders.Embedder` over the Cohere API.</span>
-</span><span id="line-856"><span class="sd">    """</span>
-</span><span id="line-857">    <span class="n">key</span> <span class="o">=</span> <span class="n">_resolve_api_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">,</span> <span class="p">(</span><span class="s2">"CO_API_KEY"</span><span class="p">,</span> <span class="s2">"COHERE_API_KEY"</span><span class="p">),</span> <span class="s2">"cohere_embedder"</span><span class="p">)</span>
-</span><span id="line-858">    <span class="n">resolved_dim</span><span class="p">,</span> <span class="n">truncated</span> <span class="o">=</span> <span class="n">_resolve_dim</span><span class="p">(</span>
-</span><span id="line-859">        <span class="n">model</span><span class="p">,</span> <span class="n">dim</span><span class="p">,</span> <span class="n">_COHERE_NATIVE_DIMS</span><span class="p">,</span> <span class="n">_COHERE_MRL_MODELS</span><span class="p">,</span> <span class="s2">"Cohere"</span>
-</span><span id="line-860">    <span class="p">)</span>
-</span><span id="line-861">    <span class="k">return</span> <span class="n">_CohereEmbedder</span><span class="p">(</span>
-</span><span id="line-862">        <span class="n">model</span><span class="p">,</span>
-</span><span id="line-863">        <span class="n">dim</span><span class="o">=</span><span class="n">resolved_dim</span><span class="p">,</span>
-</span><span id="line-864">        <span class="n">truncated</span><span class="o">=</span><span class="n">truncated</span><span class="p">,</span>
-</span><span id="line-865">        <span class="n">api_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
-</span><span id="line-866">        <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
-</span><span id="line-867">        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
-</span><span id="line-868">    <span class="p">)</span></div>
+</span><span id="line-832"><span class="k">def</span><span class="w"> </span><span class="nf">cohere_embedder</span><span class="p">(</span>
+</span><span id="line-833">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"embed-v4.0"</span><span class="p">,</span>
+</span><span id="line-834">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-835">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-836">    <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-837">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_COHERE_MAX_BATCH</span><span class="p">,</span>
+</span><span id="line-838">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
+</span><span id="line-839"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
+</span><span id="line-840"><span class="w">    </span><span class="sd">"""Build a Cohere-embeddings :class:`~ef.embedders.Embedder`.</span>
+</span><span id="line-841">
+</span><span id="line-842"><span class="sd">    Talks to Cohere's ``/v2/embed`` REST endpoint directly — no ``cohere`` SDK,</span>
+</span><span id="line-843"><span class="sd">    no extra dependency. Cohere's v3+ models *require* a task hint; this adapter</span>
+</span><span id="line-844"><span class="sd">    supplies one for every canonical :data:`~ef.embedders.InputType` and</span>
+</span><span id="line-845"><span class="sd">    defaults to the document role when none is given.</span>
+</span><span id="line-846">
+</span><span id="line-847"><span class="sd">    Args:</span>
+</span><span id="line-848"><span class="sd">        model: A Cohere embedding model name.</span>
+</span><span id="line-849"><span class="sd">        dim: Matryoshka-truncated width (``embed-v4.0`` only). Omit for the</span>
+</span><span id="line-850"><span class="sd">            model's native width. The dim is part of the embedder's identity —</span>
+</span><span id="line-851"><span class="sd">            set it once here, not per call.</span>
+</span><span id="line-852"><span class="sd">        api_key: Cohere API key. Falls back to ``CO_API_KEY`` / ``COHERE_API_KEY``.</span>
+</span><span id="line-853"><span class="sd">        batch_size: Texts per request (capped at Cohere's 96 limit).</span>
+</span><span id="line-854"><span class="sd">        timeout: Per-request timeout in seconds.</span>
+</span><span id="line-855">
+</span><span id="line-856"><span class="sd">    Returns:</span>
+</span><span id="line-857"><span class="sd">        An :class:`~ef.embedders.Embedder` over the Cohere API.</span>
+</span><span id="line-858"><span class="sd">    """</span>
+</span><span id="line-859">    <span class="n">key</span> <span class="o">=</span> <span class="n">_resolve_api_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">,</span> <span class="p">(</span><span class="s2">"CO_API_KEY"</span><span class="p">,</span> <span class="s2">"COHERE_API_KEY"</span><span class="p">),</span> <span class="s2">"cohere_embedder"</span><span class="p">)</span>
+</span><span id="line-860">    <span class="n">resolved_dim</span><span class="p">,</span> <span class="n">truncated</span> <span class="o">=</span> <span class="n">_resolve_dim</span><span class="p">(</span>
+</span><span id="line-861">        <span class="n">model</span><span class="p">,</span> <span class="n">dim</span><span class="p">,</span> <span class="n">_COHERE_NATIVE_DIMS</span><span class="p">,</span> <span class="n">_COHERE_MRL_MODELS</span><span class="p">,</span> <span class="s2">"Cohere"</span>
+</span><span id="line-862">    <span class="p">)</span>
+</span><span id="line-863">    <span class="k">return</span> <span class="n">_CohereEmbedder</span><span class="p">(</span>
+</span><span id="line-864">        <span class="n">model</span><span class="p">,</span>
+</span><span id="line-865">        <span class="n">dim</span><span class="o">=</span><span class="n">resolved_dim</span><span class="p">,</span>
+</span><span id="line-866">        <span class="n">truncated</span><span class="o">=</span><span class="n">truncated</span><span class="p">,</span>
+</span><span id="line-867">        <span class="n">api_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+</span><span id="line-868">        <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
+</span><span id="line-869">        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+</span><span id="line-870">    <span class="p">)</span></div>
 
-</span><span id="line-869">
-</span><span id="line-870">
-</span><span id="line-871"><span class="c1"># Voyage ---------------------------------------------------------------------</span>
+</span><span id="line-871">
 </span><span id="line-872">
-</span><span id="line-873"><span class="c1">#: Voyage AI's text-embeddings endpoint.</span>
-</span><span id="line-874"><span class="n">_VOYAGE_EMBED_URL</span> <span class="o">=</span> <span class="s2">"https://api.voyageai.com/v1/embeddings"</span>
-</span><span id="line-875"><span class="c1">#: Native output widths of the Voyage embedding models.</span>
-</span><span id="line-876"><span class="n">_VOYAGE_NATIVE_DIMS</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-877">    <span class="s2">"voyage-3.5"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-878">    <span class="s2">"voyage-3.5-lite"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-879">    <span class="s2">"voyage-3-large"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-880">    <span class="s2">"voyage-3"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-881">    <span class="s2">"voyage-3-lite"</span><span class="p">:</span> <span class="mi">512</span><span class="p">,</span>
-</span><span id="line-882">    <span class="s2">"voyage-code-3"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-883">    <span class="s2">"voyage-finance-2"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-884">    <span class="s2">"voyage-law-2"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-885">    <span class="s2">"voyage-large-2"</span><span class="p">:</span> <span class="mi">1536</span><span class="p">,</span>
-</span><span id="line-886">    <span class="s2">"voyage-2"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
-</span><span id="line-887"><span class="p">}</span>
-</span><span id="line-888"><span class="c1">#: Voyage models that support ``output_dimension`` (MRL) truncation.</span>
-</span><span id="line-889"><span class="n">_VOYAGE_MRL_MODELS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-</span><span id="line-890">    <span class="p">{</span><span class="s2">"voyage-3.5"</span><span class="p">,</span> <span class="s2">"voyage-3.5-lite"</span><span class="p">,</span> <span class="s2">"voyage-3-large"</span><span class="p">,</span> <span class="s2">"voyage-code-3"</span><span class="p">}</span>
-</span><span id="line-891"><span class="p">)</span>
-</span><span id="line-892"><span class="c1">#: Voyage's per-request texts cap.</span>
-</span><span id="line-893"><span class="n">_VOYAGE_MAX_BATCH</span> <span class="o">=</span> <span class="mi">1000</span>
-</span><span id="line-894"><span class="c1">#: Canonical InputType → Voyage's ``input_type`` name. Voyage only distinguishes</span>
-</span><span id="line-895"><span class="c1">#: query from document; classification / clustering map to no hint at all (the</span>
-</span><span id="line-896"><span class="c1">#: request then omits ``input_type``).</span>
-</span><span id="line-897"><span class="n">_VOYAGE_INPUT_TYPE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-898">    <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"query"</span><span class="p">,</span>
-</span><span id="line-899">    <span class="s2">"document"</span><span class="p">:</span> <span class="s2">"document"</span><span class="p">,</span>
-</span><span id="line-900"><span class="p">}</span>
-</span><span id="line-901">
-</span><span id="line-902">
-</span><span id="line-903"><span class="k">class</span><span class="w"> </span><span class="nc">_VoyageEmbedder</span><span class="p">(</span><span class="n">BaseEmbedder</span><span class="p">):</span>
-</span><span id="line-904"><span class="w">    </span><span class="sd">"""Voyage AI embeddings adapter — see :func:`voyage_embedder`."""</span>
-</span><span id="line-905">
-</span><span id="line-906">    <span class="c1">#: Voyage honors a query/document hint; it has no classification/clustering role.</span>
-</span><span id="line-907">    <span class="n">honored_input_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"document"</span><span class="p">)</span>
-</span><span id="line-908">    <span class="n">normalized</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># Voyage embeddings are L2-normalized</span>
-</span><span id="line-909">
-</span><span id="line-910">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="line-911">        <span class="bp">self</span><span class="p">,</span>
-</span><span id="line-912">        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-913">        <span class="o">*</span><span class="p">,</span>
-</span><span id="line-914">        <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-915">        <span class="n">truncated</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
-</span><span id="line-916">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-917">        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span id="line-918">        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span id="line-919">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-920">        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="line-921">        <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">dim</span>
-</span><span id="line-922">        <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span> <span class="o">=</span> <span class="n">truncated</span>
-</span><span id="line-923">        <span class="bp">self</span><span class="o">.</span><span class="n">model_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"voyage:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">dim</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"voyage:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-924">        <span class="bp">self</span><span class="o">.</span><span class="n">_headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
-</span><span id="line-925">        <span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">_VOYAGE_MAX_BATCH</span><span class="p">)</span>
-</span><span id="line-926">        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="n">timeout</span>
-</span><span id="line-927">
-</span><span id="line-928">    <span class="k">def</span><span class="w"> </span><span class="nf">_encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-929">        <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="s2">"input"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">batch</span><span class="p">)}</span>
-</span><span id="line-930">        <span class="n">vendor_type</span> <span class="o">=</span> <span class="n">_VOYAGE_INPUT_TYPE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_type</span><span class="p">)</span> <span class="k">if</span> <span class="n">input_type</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-931">        <span class="k">if</span> <span class="n">vendor_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-932">            <span class="n">body</span><span class="p">[</span><span class="s2">"input_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vendor_type</span>
-</span><span id="line-933">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span><span class="p">:</span>
-</span><span id="line-934">            <span class="n">body</span><span class="p">[</span><span class="s2">"output_dimension"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span>
-</span><span id="line-935">        <span class="n">response</span> <span class="o">=</span> <span class="n">_post_json</span><span class="p">(</span>
-</span><span id="line-936">            <span class="n">_VOYAGE_EMBED_URL</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span>
-</span><span id="line-937">        <span class="p">)</span>
-</span><span id="line-938">        <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-939">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span id="line-940">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="s2">"Voyage: no 'data' array in the response"</span><span class="p">)</span>
-</span><span id="line-941">        <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">"embedding"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="s2">"index"</span><span class="p">])]</span>
-</span><span id="line-942">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">rows</span><span class="p">:</span>
-</span><span id="line-943">            <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span id="line-944">        <span class="k">return</span> <span class="n">rows</span>
-</span><span id="line-945">
-</span><span id="line-946">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
-</span><span id="line-947">        <span class="bp">self</span><span class="p">,</span>
-</span><span id="line-948">        <span class="n">texts</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-949">        <span class="o">*</span><span class="p">,</span>
-</span><span id="line-950">        <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-951">        <span class="o">**</span><span class="n">backend</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-</span><span id="line-952">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="line-953">        <span class="n">texts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
-</span><span id="line-954">        <span class="k">if</span> <span class="ow">not</span> <span class="n">texts</span><span class="p">:</span>
-</span><span id="line-955">            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-</span><span id="line-956">
-</span><span id="line-957">        <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-958">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_encode</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">input_type</span><span class="o">=</span><span class="n">input_type</span><span class="p">)</span>
-</span><span id="line-959">
-</span><span id="line-960">        <span class="k">return</span> <span class="n">embed_length_sorted</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">encode</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">)</span>
+</span><span id="line-873"><span class="c1"># Voyage ---------------------------------------------------------------------</span>
+</span><span id="line-874">
+</span><span id="line-875"><span class="c1">#: Voyage AI's text-embeddings endpoint.</span>
+</span><span id="line-876"><span class="n">_VOYAGE_EMBED_URL</span> <span class="o">=</span> <span class="s2">"https://api.voyageai.com/v1/embeddings"</span>
+</span><span id="line-877"><span class="c1">#: Native output widths of the Voyage embedding models.</span>
+</span><span id="line-878"><span class="n">_VOYAGE_NATIVE_DIMS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-879">    <span class="s2">"voyage-3.5"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-880">    <span class="s2">"voyage-3.5-lite"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-881">    <span class="s2">"voyage-3-large"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-882">    <span class="s2">"voyage-3"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-883">    <span class="s2">"voyage-3-lite"</span><span class="p">:</span> <span class="mi">512</span><span class="p">,</span>
+</span><span id="line-884">    <span class="s2">"voyage-code-3"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-885">    <span class="s2">"voyage-finance-2"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-886">    <span class="s2">"voyage-law-2"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-887">    <span class="s2">"voyage-large-2"</span><span class="p">:</span> <span class="mi">1536</span><span class="p">,</span>
+</span><span id="line-888">    <span class="s2">"voyage-2"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+</span><span id="line-889"><span class="p">}</span>
+</span><span id="line-890"><span class="c1">#: Voyage models that support ``output_dimension`` (MRL) truncation.</span>
+</span><span id="line-891"><span class="n">_VOYAGE_MRL_MODELS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+</span><span id="line-892">    <span class="p">{</span><span class="s2">"voyage-3.5"</span><span class="p">,</span> <span class="s2">"voyage-3.5-lite"</span><span class="p">,</span> <span class="s2">"voyage-3-large"</span><span class="p">,</span> <span class="s2">"voyage-code-3"</span><span class="p">}</span>
+</span><span id="line-893"><span class="p">)</span>
+</span><span id="line-894"><span class="c1">#: Voyage's per-request texts cap.</span>
+</span><span id="line-895"><span class="n">_VOYAGE_MAX_BATCH</span> <span class="o">=</span> <span class="mi">1000</span>
+</span><span id="line-896"><span class="c1">#: Canonical InputType → Voyage's ``input_type`` name. Voyage only distinguishes</span>
+</span><span id="line-897"><span class="c1">#: query from document; classification / clustering map to no hint at all (the</span>
+</span><span id="line-898"><span class="c1">#: request then omits ``input_type``).</span>
+</span><span id="line-899"><span class="n">_VOYAGE_INPUT_TYPE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-900">    <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"query"</span><span class="p">,</span>
+</span><span id="line-901">    <span class="s2">"document"</span><span class="p">:</span> <span class="s2">"document"</span><span class="p">,</span>
+</span><span id="line-902"><span class="p">}</span>
+</span><span id="line-903">
+</span><span id="line-904">
+</span><span id="line-905"><span class="k">class</span><span class="w"> </span><span class="nc">_VoyageEmbedder</span><span class="p">(</span><span class="n">BaseEmbedder</span><span class="p">):</span>
+</span><span id="line-906"><span class="w">    </span><span class="sd">"""Voyage AI embeddings adapter — see :func:`voyage_embedder`."""</span>
+</span><span id="line-907">
+</span><span id="line-908">    <span class="c1">#: Voyage honors a query/document hint; it has no classification/clustering role.</span>
+</span><span id="line-909">    <span class="n">honored_input_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"document"</span><span class="p">)</span>
+</span><span id="line-910">    <span class="n">normalized</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># Voyage embeddings are L2-normalized</span>
+</span><span id="line-911">
+</span><span id="line-912">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="line-913">        <span class="bp">self</span><span class="p">,</span>
+</span><span id="line-914">        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-915">        <span class="o">*</span><span class="p">,</span>
+</span><span id="line-916">        <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-917">        <span class="n">truncated</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+</span><span id="line-918">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-919">        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span id="line-920">        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span id="line-921">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-922">        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="line-923">        <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">dim</span>
+</span><span id="line-924">        <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span> <span class="o">=</span> <span class="n">truncated</span>
+</span><span id="line-925">        <span class="bp">self</span><span class="o">.</span><span class="n">model_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"voyage:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">dim</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"voyage:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-926">        <span class="bp">self</span><span class="o">.</span><span class="n">_headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
+</span><span id="line-927">        <span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">_VOYAGE_MAX_BATCH</span><span class="p">)</span>
+</span><span id="line-928">        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="n">timeout</span>
+</span><span id="line-929">
+</span><span id="line-930">    <span class="k">def</span><span class="w"> </span><span class="nf">_encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-931">        <span class="n">body</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="s2">"input"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">batch</span><span class="p">)}</span>
+</span><span id="line-932">        <span class="n">vendor_type</span> <span class="o">=</span> <span class="n">_VOYAGE_INPUT_TYPE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_type</span><span class="p">)</span> <span class="k">if</span> <span class="n">input_type</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-933">        <span class="k">if</span> <span class="n">vendor_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-934">            <span class="n">body</span><span class="p">[</span><span class="s2">"input_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vendor_type</span>
+</span><span id="line-935">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span><span class="p">:</span>
+</span><span id="line-936">            <span class="n">body</span><span class="p">[</span><span class="s2">"output_dimension"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span>
+</span><span id="line-937">        <span class="n">response</span> <span class="o">=</span> <span class="n">_post_json</span><span class="p">(</span>
+</span><span id="line-938">            <span class="n">_VOYAGE_EMBED_URL</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span>
+</span><span id="line-939">        <span class="p">)</span>
+</span><span id="line-940">        <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-941">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span id="line-942">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="s2">"Voyage: no 'data' array in the response"</span><span class="p">)</span>
+</span><span id="line-943">        <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">"embedding"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="n">d</span><span class="p">[</span><span class="s2">"index"</span><span class="p">])]</span>
+</span><span id="line-944">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">rows</span><span class="p">:</span>
+</span><span id="line-945">            <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="line-946">        <span class="k">return</span> <span class="n">rows</span>
+</span><span id="line-947">
+</span><span id="line-948">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
+</span><span id="line-949">        <span class="bp">self</span><span class="p">,</span>
+</span><span id="line-950">        <span class="n">texts</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-951">        <span class="o">*</span><span class="p">,</span>
+</span><span id="line-952">        <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-953">        <span class="o">**</span><span class="n">backend</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span id="line-954">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="line-955">        <span class="n">texts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+</span><span id="line-956">        <span class="k">if</span> <span class="ow">not</span> <span class="n">texts</span><span class="p">:</span>
+</span><span id="line-957">            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+</span><span id="line-958">
+</span><span id="line-959">        <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-960">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_encode</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">input_type</span><span class="o">=</span><span class="n">input_type</span><span class="p">)</span>
 </span><span id="line-961">
-</span><span id="line-962">
+</span><span id="line-962">        <span class="k">return</span> <span class="n">embed_length_sorted</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">encode</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">)</span>
+</span><span id="line-963">
+</span><span id="line-964">
 <div class="viewcode-block" id="voyage_embedder">
 <a class="viewcode-back" href="../../_autosummary/ef.embedder_adapters.html#ef.voyage_embedder">[docs]</a>
-</span><span id="line-963"><span class="k">def</span><span class="w"> </span><span class="nf">voyage_embedder</span><span class="p">(</span>
-</span><span id="line-964">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"voyage-3.5"</span><span class="p">,</span>
-</span><span id="line-965">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-966">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-967">    <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-968">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_VOYAGE_MAX_BATCH</span><span class="p">,</span>
-</span><span id="line-969">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
-</span><span id="line-970"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
-</span><span id="line-971"><span class="w">    </span><span class="sd">"""Build a Voyage AI :class:`~ef.embedders.Embedder`.</span>
-</span><span id="line-972">
-</span><span id="line-973"><span class="sd">    Talks to Voyage's ``/v1/embeddings`` REST endpoint directly — no</span>
-</span><span id="line-974"><span class="sd">    ``voyageai`` SDK, no extra dependency. Voyage embeddings are L2-normalized.</span>
-</span><span id="line-975"><span class="sd">    Voyage distinguishes only ``query`` from ``document``; a ``classification``</span>
-</span><span id="line-976"><span class="sd">    or ``clustering`` hint is simply not sent.</span>
-</span><span id="line-977">
-</span><span id="line-978"><span class="sd">    Args:</span>
-</span><span id="line-979"><span class="sd">        model: A Voyage embedding model name.</span>
-</span><span id="line-980"><span class="sd">        dim: Matryoshka-truncated width (the ``voyage-3.5`` family and</span>
-</span><span id="line-981"><span class="sd">            ``voyage-code-3`` only). Omit for the model's native width.</span>
-</span><span id="line-982"><span class="sd">        api_key: Voyage API key. Falls back to ``VOYAGE_API_KEY``.</span>
-</span><span id="line-983"><span class="sd">        batch_size: Texts per request (capped at Voyage's 1000 limit).</span>
-</span><span id="line-984"><span class="sd">        timeout: Per-request timeout in seconds.</span>
-</span><span id="line-985">
-</span><span id="line-986"><span class="sd">    Returns:</span>
-</span><span id="line-987"><span class="sd">        An :class:`~ef.embedders.Embedder` over the Voyage API.</span>
-</span><span id="line-988"><span class="sd">    """</span>
-</span><span id="line-989">    <span class="n">key</span> <span class="o">=</span> <span class="n">_resolve_api_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">,</span> <span class="p">(</span><span class="s2">"VOYAGE_API_KEY"</span><span class="p">,),</span> <span class="s2">"voyage_embedder"</span><span class="p">)</span>
-</span><span id="line-990">    <span class="n">resolved_dim</span><span class="p">,</span> <span class="n">truncated</span> <span class="o">=</span> <span class="n">_resolve_dim</span><span class="p">(</span>
-</span><span id="line-991">        <span class="n">model</span><span class="p">,</span> <span class="n">dim</span><span class="p">,</span> <span class="n">_VOYAGE_NATIVE_DIMS</span><span class="p">,</span> <span class="n">_VOYAGE_MRL_MODELS</span><span class="p">,</span> <span class="s2">"Voyage"</span>
-</span><span id="line-992">    <span class="p">)</span>
-</span><span id="line-993">    <span class="k">return</span> <span class="n">_VoyageEmbedder</span><span class="p">(</span>
-</span><span id="line-994">        <span class="n">model</span><span class="p">,</span>
-</span><span id="line-995">        <span class="n">dim</span><span class="o">=</span><span class="n">resolved_dim</span><span class="p">,</span>
-</span><span id="line-996">        <span class="n">truncated</span><span class="o">=</span><span class="n">truncated</span><span class="p">,</span>
-</span><span id="line-997">        <span class="n">api_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
-</span><span id="line-998">        <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
-</span><span id="line-999">        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
-</span><span id="line-1000">    <span class="p">)</span></div>
+</span><span id="line-965"><span class="k">def</span><span class="w"> </span><span class="nf">voyage_embedder</span><span class="p">(</span>
+</span><span id="line-966">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"voyage-3.5"</span><span class="p">,</span>
+</span><span id="line-967">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-968">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-969">    <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-970">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_VOYAGE_MAX_BATCH</span><span class="p">,</span>
+</span><span id="line-971">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
+</span><span id="line-972"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
+</span><span id="line-973"><span class="w">    </span><span class="sd">"""Build a Voyage AI :class:`~ef.embedders.Embedder`.</span>
+</span><span id="line-974">
+</span><span id="line-975"><span class="sd">    Talks to Voyage's ``/v1/embeddings`` REST endpoint directly — no</span>
+</span><span id="line-976"><span class="sd">    ``voyageai`` SDK, no extra dependency. Voyage embeddings are L2-normalized.</span>
+</span><span id="line-977"><span class="sd">    Voyage distinguishes only ``query`` from ``document``; a ``classification``</span>
+</span><span id="line-978"><span class="sd">    or ``clustering`` hint is simply not sent.</span>
+</span><span id="line-979">
+</span><span id="line-980"><span class="sd">    Args:</span>
+</span><span id="line-981"><span class="sd">        model: A Voyage embedding model name.</span>
+</span><span id="line-982"><span class="sd">        dim: Matryoshka-truncated width (the ``voyage-3.5`` family and</span>
+</span><span id="line-983"><span class="sd">            ``voyage-code-3`` only). Omit for the model's native width.</span>
+</span><span id="line-984"><span class="sd">        api_key: Voyage API key. Falls back to ``VOYAGE_API_KEY``.</span>
+</span><span id="line-985"><span class="sd">        batch_size: Texts per request (capped at Voyage's 1000 limit).</span>
+</span><span id="line-986"><span class="sd">        timeout: Per-request timeout in seconds.</span>
+</span><span id="line-987">
+</span><span id="line-988"><span class="sd">    Returns:</span>
+</span><span id="line-989"><span class="sd">        An :class:`~ef.embedders.Embedder` over the Voyage API.</span>
+</span><span id="line-990"><span class="sd">    """</span>
+</span><span id="line-991">    <span class="n">key</span> <span class="o">=</span> <span class="n">_resolve_api_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">,</span> <span class="p">(</span><span class="s2">"VOYAGE_API_KEY"</span><span class="p">,),</span> <span class="s2">"voyage_embedder"</span><span class="p">)</span>
+</span><span id="line-992">    <span class="n">resolved_dim</span><span class="p">,</span> <span class="n">truncated</span> <span class="o">=</span> <span class="n">_resolve_dim</span><span class="p">(</span>
+</span><span id="line-993">        <span class="n">model</span><span class="p">,</span> <span class="n">dim</span><span class="p">,</span> <span class="n">_VOYAGE_NATIVE_DIMS</span><span class="p">,</span> <span class="n">_VOYAGE_MRL_MODELS</span><span class="p">,</span> <span class="s2">"Voyage"</span>
+</span><span id="line-994">    <span class="p">)</span>
+</span><span id="line-995">    <span class="k">return</span> <span class="n">_VoyageEmbedder</span><span class="p">(</span>
+</span><span id="line-996">        <span class="n">model</span><span class="p">,</span>
+</span><span id="line-997">        <span class="n">dim</span><span class="o">=</span><span class="n">resolved_dim</span><span class="p">,</span>
+</span><span id="line-998">        <span class="n">truncated</span><span class="o">=</span><span class="n">truncated</span><span class="p">,</span>
+</span><span id="line-999">        <span class="n">api_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+</span><span id="line-1000">        <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
+</span><span id="line-1001">        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+</span><span id="line-1002">    <span class="p">)</span></div>
 
-</span><span id="line-1001">
-</span><span id="line-1002">
-</span><span id="line-1003"><span class="c1"># Gemini ---------------------------------------------------------------------</span>
+</span><span id="line-1003">
 </span><span id="line-1004">
-</span><span id="line-1005"><span class="c1">#: Base URL of the Gemini (Generative Language) embedding models.</span>
-</span><span id="line-1006"><span class="n">_GEMINI_BASE_URL</span> <span class="o">=</span> <span class="s2">"https://generativelanguage.googleapis.com/v1beta/models"</span>
-</span><span id="line-1007"><span class="c1">#: Native output widths of the Gemini embedding models.</span>
-</span><span id="line-1008"><span class="n">_GEMINI_NATIVE_DIMS</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-1009">    <span class="s2">"gemini-embedding-001"</span><span class="p">:</span> <span class="mi">3072</span><span class="p">,</span>
-</span><span id="line-1010">    <span class="s2">"text-embedding-004"</span><span class="p">:</span> <span class="mi">768</span><span class="p">,</span>
-</span><span id="line-1011">    <span class="s2">"embedding-001"</span><span class="p">:</span> <span class="mi">768</span><span class="p">,</span>
-</span><span id="line-1012"><span class="p">}</span>
-</span><span id="line-1013"><span class="c1">#: Gemini models that support ``outputDimensionality`` (MRL) truncation.</span>
-</span><span id="line-1014"><span class="n">_GEMINI_MRL_MODELS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"gemini-embedding-001"</span><span class="p">})</span>
-</span><span id="line-1015"><span class="c1">#: Gemini's per-request batch cap for ``batchEmbedContents``.</span>
-</span><span id="line-1016"><span class="n">_GEMINI_MAX_BATCH</span> <span class="o">=</span> <span class="mi">100</span>
-</span><span id="line-1017"><span class="c1">#: Canonical InputType → Gemini's ``taskType`` name.</span>
-</span><span id="line-1018"><span class="n">_GEMINI_TASK_TYPE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-1019">    <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"RETRIEVAL_QUERY"</span><span class="p">,</span>
-</span><span id="line-1020">    <span class="s2">"document"</span><span class="p">:</span> <span class="s2">"RETRIEVAL_DOCUMENT"</span><span class="p">,</span>
-</span><span id="line-1021">    <span class="s2">"classification"</span><span class="p">:</span> <span class="s2">"CLASSIFICATION"</span><span class="p">,</span>
-</span><span id="line-1022">    <span class="s2">"clustering"</span><span class="p">:</span> <span class="s2">"CLUSTERING"</span><span class="p">,</span>
-</span><span id="line-1023"><span class="p">}</span>
-</span><span id="line-1024">
-</span><span id="line-1025">
-</span><span id="line-1026"><span class="k">class</span><span class="w"> </span><span class="nc">_GeminiEmbedder</span><span class="p">(</span><span class="n">BaseEmbedder</span><span class="p">):</span>
-</span><span id="line-1027"><span class="w">    </span><span class="sd">"""Google Gemini embeddings adapter — see :func:`gemini_embedder`."""</span>
-</span><span id="line-1028">
-</span><span id="line-1029">    <span class="c1">#: Gemini honors the task hint for every canonical InputType.</span>
-</span><span id="line-1030">    <span class="n">honored_input_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-1031">        <span class="s2">"query"</span><span class="p">,</span>
-</span><span id="line-1032">        <span class="s2">"document"</span><span class="p">,</span>
-</span><span id="line-1033">        <span class="s2">"classification"</span><span class="p">,</span>
-</span><span id="line-1034">        <span class="s2">"clustering"</span><span class="p">,</span>
-</span><span id="line-1035">    <span class="p">)</span>
-</span><span id="line-1036">
-</span><span id="line-1037">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="line-1038">        <span class="bp">self</span><span class="p">,</span>
-</span><span id="line-1039">        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-1040">        <span class="o">*</span><span class="p">,</span>
-</span><span id="line-1041">        <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-1042">        <span class="n">truncated</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
-</span><span id="line-1043">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-1044">        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span id="line-1045">        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span id="line-1046">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-1047">        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
-</span><span id="line-1048">        <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">dim</span>
-</span><span id="line-1049">        <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span> <span class="o">=</span> <span class="n">truncated</span>
-</span><span id="line-1050">        <span class="c1"># Gemini's full-width output is unit-norm; MRL-truncated output is not.</span>
-</span><span id="line-1051">        <span class="bp">self</span><span class="o">.</span><span class="n">normalized</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">truncated</span>
-</span><span id="line-1052">        <span class="bp">self</span><span class="o">.</span><span class="n">model_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"gemini:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">dim</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"gemini:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1053">        <span class="bp">self</span><span class="o">.</span><span class="n">_url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_GEMINI_BASE_URL</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">:batchEmbedContents"</span>
-</span><span id="line-1054">        <span class="bp">self</span><span class="o">.</span><span class="n">_model_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"models/</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-1055">        <span class="bp">self</span><span class="o">.</span><span class="n">_headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"x-goog-api-key"</span><span class="p">:</span> <span class="n">api_key</span><span class="p">}</span>
-</span><span id="line-1056">        <span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">_GEMINI_MAX_BATCH</span><span class="p">)</span>
-</span><span id="line-1057">        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="n">timeout</span>
-</span><span id="line-1058">
-</span><span id="line-1059">    <span class="k">def</span><span class="w"> </span><span class="nf">_encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-1060">        <span class="n">task_type</span> <span class="o">=</span> <span class="n">_GEMINI_TASK_TYPE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_type</span><span class="p">)</span> <span class="k">if</span> <span class="n">input_type</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-1061">        <span class="n">requests</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-1062">        <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
-</span><span id="line-1063">            <span class="n">request</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-1064">                <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model_path</span><span class="p">,</span>
-</span><span id="line-1065">                <span class="s2">"content"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"parts"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span>
-</span><span id="line-1066">            <span class="p">}</span>
-</span><span id="line-1067">            <span class="k">if</span> <span class="n">task_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-1068">                <span class="n">request</span><span class="p">[</span><span class="s2">"taskType"</span><span class="p">]</span> <span class="o">=</span> <span class="n">task_type</span>
-</span><span id="line-1069">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span><span class="p">:</span>
-</span><span id="line-1070">                <span class="n">request</span><span class="p">[</span><span class="s2">"outputDimensionality"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span>
-</span><span id="line-1071">            <span class="n">requests</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
-</span><span id="line-1072">        <span class="n">response</span> <span class="o">=</span> <span class="n">_post_json</span><span class="p">(</span>
-</span><span id="line-1073">            <span class="bp">self</span><span class="o">.</span><span class="n">_url</span><span class="p">,</span>
-</span><span id="line-1074">            <span class="p">{</span><span class="s2">"requests"</span><span class="p">:</span> <span class="n">requests</span><span class="p">},</span>
-</span><span id="line-1075">            <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">,</span>
-</span><span id="line-1076">            <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span><span class="p">,</span>
-</span><span id="line-1077">        <span class="p">)</span>
-</span><span id="line-1078">        <span class="n">embeddings</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"embeddings"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-1079">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">embeddings</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span id="line-1080">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="s2">"Gemini: no 'embeddings' array in the response"</span><span class="p">)</span>
-</span><span id="line-1081">        <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">"values"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">embeddings</span><span class="p">]</span>
-</span><span id="line-1082">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">rows</span><span class="p">:</span>
-</span><span id="line-1083">            <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span id="line-1084">        <span class="k">return</span> <span class="n">rows</span>
-</span><span id="line-1085">
-</span><span id="line-1086">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
-</span><span id="line-1087">        <span class="bp">self</span><span class="p">,</span>
-</span><span id="line-1088">        <span class="n">texts</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-1089">        <span class="o">*</span><span class="p">,</span>
-</span><span id="line-1090">        <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-1091">        <span class="o">**</span><span class="n">backend</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-</span><span id="line-1092">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-</span><span id="line-1093">        <span class="n">texts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
-</span><span id="line-1094">        <span class="k">if</span> <span class="ow">not</span> <span class="n">texts</span><span class="p">:</span>
-</span><span id="line-1095">            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-</span><span id="line-1096">
-</span><span id="line-1097">        <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-1098">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_encode</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">input_type</span><span class="o">=</span><span class="n">input_type</span><span class="p">)</span>
-</span><span id="line-1099">
-</span><span id="line-1100">        <span class="k">return</span> <span class="n">embed_length_sorted</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">encode</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">)</span>
+</span><span id="line-1005"><span class="c1"># Gemini ---------------------------------------------------------------------</span>
+</span><span id="line-1006">
+</span><span id="line-1007"><span class="c1">#: Base URL of the Gemini (Generative Language) embedding models.</span>
+</span><span id="line-1008"><span class="n">_GEMINI_BASE_URL</span> <span class="o">=</span> <span class="s2">"https://generativelanguage.googleapis.com/v1beta/models"</span>
+</span><span id="line-1009"><span class="c1">#: Native output widths of the Gemini embedding models.</span>
+</span><span id="line-1010"><span class="n">_GEMINI_NATIVE_DIMS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-1011">    <span class="s2">"gemini-embedding-001"</span><span class="p">:</span> <span class="mi">3072</span><span class="p">,</span>
+</span><span id="line-1012">    <span class="s2">"text-embedding-004"</span><span class="p">:</span> <span class="mi">768</span><span class="p">,</span>
+</span><span id="line-1013">    <span class="s2">"embedding-001"</span><span class="p">:</span> <span class="mi">768</span><span class="p">,</span>
+</span><span id="line-1014"><span class="p">}</span>
+</span><span id="line-1015"><span class="c1">#: Gemini models that support ``outputDimensionality`` (MRL) truncation.</span>
+</span><span id="line-1016"><span class="n">_GEMINI_MRL_MODELS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"gemini-embedding-001"</span><span class="p">})</span>
+</span><span id="line-1017"><span class="c1">#: Gemini's per-request batch cap for ``batchEmbedContents``.</span>
+</span><span id="line-1018"><span class="n">_GEMINI_MAX_BATCH</span> <span class="o">=</span> <span class="mi">100</span>
+</span><span id="line-1019"><span class="c1">#: Canonical InputType → Gemini's ``taskType`` name.</span>
+</span><span id="line-1020"><span class="n">_GEMINI_TASK_TYPE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-1021">    <span class="s2">"query"</span><span class="p">:</span> <span class="s2">"RETRIEVAL_QUERY"</span><span class="p">,</span>
+</span><span id="line-1022">    <span class="s2">"document"</span><span class="p">:</span> <span class="s2">"RETRIEVAL_DOCUMENT"</span><span class="p">,</span>
+</span><span id="line-1023">    <span class="s2">"classification"</span><span class="p">:</span> <span class="s2">"CLASSIFICATION"</span><span class="p">,</span>
+</span><span id="line-1024">    <span class="s2">"clustering"</span><span class="p">:</span> <span class="s2">"CLUSTERING"</span><span class="p">,</span>
+</span><span id="line-1025"><span class="p">}</span>
+</span><span id="line-1026">
+</span><span id="line-1027">
+</span><span id="line-1028"><span class="k">class</span><span class="w"> </span><span class="nc">_GeminiEmbedder</span><span class="p">(</span><span class="n">BaseEmbedder</span><span class="p">):</span>
+</span><span id="line-1029"><span class="w">    </span><span class="sd">"""Google Gemini embeddings adapter — see :func:`gemini_embedder`."""</span>
+</span><span id="line-1030">
+</span><span id="line-1031">    <span class="c1">#: Gemini honors the task hint for every canonical InputType.</span>
+</span><span id="line-1032">    <span class="n">honored_input_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">InputType</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-1033">        <span class="s2">"query"</span><span class="p">,</span>
+</span><span id="line-1034">        <span class="s2">"document"</span><span class="p">,</span>
+</span><span id="line-1035">        <span class="s2">"classification"</span><span class="p">,</span>
+</span><span id="line-1036">        <span class="s2">"clustering"</span><span class="p">,</span>
+</span><span id="line-1037">    <span class="p">)</span>
+</span><span id="line-1038">
+</span><span id="line-1039">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="line-1040">        <span class="bp">self</span><span class="p">,</span>
+</span><span id="line-1041">        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-1042">        <span class="o">*</span><span class="p">,</span>
+</span><span id="line-1043">        <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-1044">        <span class="n">truncated</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+</span><span id="line-1045">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-1046">        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span id="line-1047">        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span id="line-1048">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-1049">        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
+</span><span id="line-1050">        <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="n">dim</span>
+</span><span id="line-1051">        <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span> <span class="o">=</span> <span class="n">truncated</span>
+</span><span id="line-1052">        <span class="c1"># Gemini's full-width output is unit-norm; MRL-truncated output is not.</span>
+</span><span id="line-1053">        <span class="bp">self</span><span class="o">.</span><span class="n">normalized</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">truncated</span>
+</span><span id="line-1054">        <span class="bp">self</span><span class="o">.</span><span class="n">model_id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"gemini:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">dim</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"gemini:</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1055">        <span class="bp">self</span><span class="o">.</span><span class="n">_url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_GEMINI_BASE_URL</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">:batchEmbedContents"</span>
+</span><span id="line-1056">        <span class="bp">self</span><span class="o">.</span><span class="n">_model_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"models/</span><span class="si">{</span><span class="n">model</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-1057">        <span class="bp">self</span><span class="o">.</span><span class="n">_headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"x-goog-api-key"</span><span class="p">:</span> <span class="n">api_key</span><span class="p">}</span>
+</span><span id="line-1058">        <span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">_GEMINI_MAX_BATCH</span><span class="p">)</span>
+</span><span id="line-1059">        <span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span> <span class="o">=</span> <span class="n">timeout</span>
+</span><span id="line-1060">
+</span><span id="line-1061">    <span class="k">def</span><span class="w"> </span><span class="nf">_encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-1062">        <span class="n">task_type</span> <span class="o">=</span> <span class="n">_GEMINI_TASK_TYPE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_type</span><span class="p">)</span> <span class="k">if</span> <span class="n">input_type</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-1063">        <span class="n">requests</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-1064">        <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+</span><span id="line-1065">            <span class="n">request</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-1066">                <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model_path</span><span class="p">,</span>
+</span><span id="line-1067">                <span class="s2">"content"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"parts"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"text"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span>
+</span><span id="line-1068">            <span class="p">}</span>
+</span><span id="line-1069">            <span class="k">if</span> <span class="n">task_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-1070">                <span class="n">request</span><span class="p">[</span><span class="s2">"taskType"</span><span class="p">]</span> <span class="o">=</span> <span class="n">task_type</span>
+</span><span id="line-1071">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_truncated</span><span class="p">:</span>
+</span><span id="line-1072">                <span class="n">request</span><span class="p">[</span><span class="s2">"outputDimensionality"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span>
+</span><span id="line-1073">            <span class="n">requests</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</span><span id="line-1074">        <span class="n">response</span> <span class="o">=</span> <span class="n">_post_json</span><span class="p">(</span>
+</span><span id="line-1075">            <span class="bp">self</span><span class="o">.</span><span class="n">_url</span><span class="p">,</span>
+</span><span id="line-1076">            <span class="p">{</span><span class="s2">"requests"</span><span class="p">:</span> <span class="n">requests</span><span class="p">},</span>
+</span><span id="line-1077">            <span class="n">headers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">,</span>
+</span><span id="line-1078">            <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timeout</span><span class="p">,</span>
+</span><span id="line-1079">        <span class="p">)</span>
+</span><span id="line-1080">        <span class="n">embeddings</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"embeddings"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-1081">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">embeddings</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span id="line-1082">            <span class="k">raise</span> <span class="n">EmbedderError</span><span class="p">(</span><span class="s2">"Gemini: no 'embeddings' array in the response"</span><span class="p">)</span>
+</span><span id="line-1083">        <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">"values"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">embeddings</span><span class="p">]</span>
+</span><span id="line-1084">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">rows</span><span class="p">:</span>
+</span><span id="line-1085">            <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="line-1086">        <span class="k">return</span> <span class="n">rows</span>
+</span><span id="line-1087">
+</span><span id="line-1088">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
+</span><span id="line-1089">        <span class="bp">self</span><span class="p">,</span>
+</span><span id="line-1090">        <span class="n">texts</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-1091">        <span class="o">*</span><span class="p">,</span>
+</span><span id="line-1092">        <span class="n">input_type</span><span class="p">:</span> <span class="n">InputType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-1093">        <span class="o">**</span><span class="n">backend</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span id="line-1094">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+</span><span id="line-1095">        <span class="n">texts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+</span><span id="line-1096">        <span class="k">if</span> <span class="ow">not</span> <span class="n">texts</span><span class="p">:</span>
+</span><span id="line-1097">            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+</span><span id="line-1098">
+</span><span id="line-1099">        <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-1100">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_encode</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">input_type</span><span class="o">=</span><span class="n">input_type</span><span class="p">)</span>
 </span><span id="line-1101">
-</span><span id="line-1102">
+</span><span id="line-1102">        <span class="k">return</span> <span class="n">embed_length_sorted</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">encode</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">)</span>
+</span><span id="line-1103">
+</span><span id="line-1104">
 <div class="viewcode-block" id="gemini_embedder">
 <a class="viewcode-back" href="../../_autosummary/ef.embedder_adapters.html#ef.gemini_embedder">[docs]</a>
-</span><span id="line-1103"><span class="k">def</span><span class="w"> </span><span class="nf">gemini_embedder</span><span class="p">(</span>
-</span><span id="line-1104">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"gemini-embedding-001"</span><span class="p">,</span>
-</span><span id="line-1105">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-1106">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-1107">    <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-1108">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_GEMINI_MAX_BATCH</span><span class="p">,</span>
-</span><span id="line-1109">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
-</span><span id="line-1110"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
-</span><span id="line-1111"><span class="w">    </span><span class="sd">"""Build a Google Gemini :class:`~ef.embedders.Embedder`.</span>
-</span><span id="line-1112">
-</span><span id="line-1113"><span class="sd">    Talks to the Generative Language ``batchEmbedContents`` REST endpoint</span>
-</span><span id="line-1114"><span class="sd">    directly — no ``google-genai`` SDK, no extra dependency.</span>
-</span><span id="line-1115">
-</span><span id="line-1116"><span class="sd">    Args:</span>
-</span><span id="line-1117"><span class="sd">        model: A Gemini embedding model name (a leading ``models/`` is</span>
-</span><span id="line-1118"><span class="sd">            tolerated and stripped).</span>
-</span><span id="line-1119"><span class="sd">        dim: Matryoshka-truncated width (``gemini-embedding-001`` only). Omit</span>
-</span><span id="line-1120"><span class="sd">            for the model's native width. Note that Gemini, unlike OpenAI, does</span>
-</span><span id="line-1121"><span class="sd">            *not* re-normalize MRL-truncated output — a truncated embedder</span>
-</span><span id="line-1122"><span class="sd">            therefore reports ``normalized=False``.</span>
-</span><span id="line-1123"><span class="sd">        api_key: Gemini API key. Falls back to ``GEMINI_API_KEY`` /</span>
-</span><span id="line-1124"><span class="sd">            ``GOOGLE_API_KEY``.</span>
-</span><span id="line-1125"><span class="sd">        batch_size: Texts per request (capped at Gemini's 100 limit).</span>
-</span><span id="line-1126"><span class="sd">        timeout: Per-request timeout in seconds.</span>
-</span><span id="line-1127">
-</span><span id="line-1128"><span class="sd">    Returns:</span>
-</span><span id="line-1129"><span class="sd">        An :class:`~ef.embedders.Embedder` over the Gemini API.</span>
-</span><span id="line-1130"><span class="sd">    """</span>
-</span><span id="line-1131">    <span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"models/"</span><span class="p">)</span>
-</span><span id="line-1132">    <span class="n">key</span> <span class="o">=</span> <span class="n">_resolve_api_key</span><span class="p">(</span>
-</span><span id="line-1133">        <span class="n">api_key</span><span class="p">,</span> <span class="p">(</span><span class="s2">"GEMINI_API_KEY"</span><span class="p">,</span> <span class="s2">"GOOGLE_API_KEY"</span><span class="p">),</span> <span class="s2">"gemini_embedder"</span>
-</span><span id="line-1134">    <span class="p">)</span>
-</span><span id="line-1135">    <span class="n">resolved_dim</span><span class="p">,</span> <span class="n">truncated</span> <span class="o">=</span> <span class="n">_resolve_dim</span><span class="p">(</span>
-</span><span id="line-1136">        <span class="n">model</span><span class="p">,</span> <span class="n">dim</span><span class="p">,</span> <span class="n">_GEMINI_NATIVE_DIMS</span><span class="p">,</span> <span class="n">_GEMINI_MRL_MODELS</span><span class="p">,</span> <span class="s2">"Gemini"</span>
-</span><span id="line-1137">    <span class="p">)</span>
-</span><span id="line-1138">    <span class="k">return</span> <span class="n">_GeminiEmbedder</span><span class="p">(</span>
-</span><span id="line-1139">        <span class="n">model</span><span class="p">,</span>
-</span><span id="line-1140">        <span class="n">dim</span><span class="o">=</span><span class="n">resolved_dim</span><span class="p">,</span>
-</span><span id="line-1141">        <span class="n">truncated</span><span class="o">=</span><span class="n">truncated</span><span class="p">,</span>
-</span><span id="line-1142">        <span class="n">api_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
-</span><span id="line-1143">        <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
-</span><span id="line-1144">        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
-</span><span id="line-1145">    <span class="p">)</span></div>
+</span><span id="line-1105"><span class="k">def</span><span class="w"> </span><span class="nf">gemini_embedder</span><span class="p">(</span>
+</span><span id="line-1106">    <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"gemini-embedding-001"</span><span class="p">,</span>
+</span><span id="line-1107">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-1108">    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-1109">    <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-1110">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">_GEMINI_MAX_BATCH</span><span class="p">,</span>
+</span><span id="line-1111">    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span><span class="p">,</span>
+</span><span id="line-1112"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
+</span><span id="line-1113"><span class="w">    </span><span class="sd">"""Build a Google Gemini :class:`~ef.embedders.Embedder`.</span>
+</span><span id="line-1114">
+</span><span id="line-1115"><span class="sd">    Talks to the Generative Language ``batchEmbedContents`` REST endpoint</span>
+</span><span id="line-1116"><span class="sd">    directly — no ``google-genai`` SDK, no extra dependency.</span>
+</span><span id="line-1117">
+</span><span id="line-1118"><span class="sd">    Args:</span>
+</span><span id="line-1119"><span class="sd">        model: A Gemini embedding model name (a leading ``models/`` is</span>
+</span><span id="line-1120"><span class="sd">            tolerated and stripped).</span>
+</span><span id="line-1121"><span class="sd">        dim: Matryoshka-truncated width (``gemini-embedding-001`` only). Omit</span>
+</span><span id="line-1122"><span class="sd">            for the model's native width. Note that Gemini, unlike OpenAI, does</span>
+</span><span id="line-1123"><span class="sd">            *not* re-normalize MRL-truncated output — a truncated embedder</span>
+</span><span id="line-1124"><span class="sd">            therefore reports ``normalized=False``.</span>
+</span><span id="line-1125"><span class="sd">        api_key: Gemini API key. Falls back to ``GEMINI_API_KEY`` /</span>
+</span><span id="line-1126"><span class="sd">            ``GOOGLE_API_KEY``.</span>
+</span><span id="line-1127"><span class="sd">        batch_size: Texts per request (capped at Gemini's 100 limit).</span>
+</span><span id="line-1128"><span class="sd">        timeout: Per-request timeout in seconds.</span>
+</span><span id="line-1129">
+</span><span id="line-1130"><span class="sd">    Returns:</span>
+</span><span id="line-1131"><span class="sd">        An :class:`~ef.embedders.Embedder` over the Gemini API.</span>
+</span><span id="line-1132"><span class="sd">    """</span>
+</span><span id="line-1133">    <span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"models/"</span><span class="p">)</span>
+</span><span id="line-1134">    <span class="n">key</span> <span class="o">=</span> <span class="n">_resolve_api_key</span><span class="p">(</span>
+</span><span id="line-1135">        <span class="n">api_key</span><span class="p">,</span> <span class="p">(</span><span class="s2">"GEMINI_API_KEY"</span><span class="p">,</span> <span class="s2">"GOOGLE_API_KEY"</span><span class="p">),</span> <span class="s2">"gemini_embedder"</span>
+</span><span id="line-1136">    <span class="p">)</span>
+</span><span id="line-1137">    <span class="n">resolved_dim</span><span class="p">,</span> <span class="n">truncated</span> <span class="o">=</span> <span class="n">_resolve_dim</span><span class="p">(</span>
+</span><span id="line-1138">        <span class="n">model</span><span class="p">,</span> <span class="n">dim</span><span class="p">,</span> <span class="n">_GEMINI_NATIVE_DIMS</span><span class="p">,</span> <span class="n">_GEMINI_MRL_MODELS</span><span class="p">,</span> <span class="s2">"Gemini"</span>
+</span><span id="line-1139">    <span class="p">)</span>
+</span><span id="line-1140">    <span class="k">return</span> <span class="n">_GeminiEmbedder</span><span class="p">(</span>
+</span><span id="line-1141">        <span class="n">model</span><span class="p">,</span>
+</span><span id="line-1142">        <span class="n">dim</span><span class="o">=</span><span class="n">resolved_dim</span><span class="p">,</span>
+</span><span id="line-1143">        <span class="n">truncated</span><span class="o">=</span><span class="n">truncated</span><span class="p">,</span>
+</span><span id="line-1144">        <span class="n">api_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+</span><span id="line-1145">        <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
+</span><span id="line-1146">        <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+</span><span id="line-1147">    <span class="p">)</span></div>
 
-</span><span id="line-1146">
-</span><span id="line-1147">
-</span><span id="line-1148"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-1149"><span class="c1"># as_embedder — the dependency-injection seam</span>
+</span><span id="line-1148">
+</span><span id="line-1149">
 </span><span id="line-1150"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-1151">
-</span><span id="line-1152">
+</span><span id="line-1151"><span class="c1"># as_embedder — the dependency-injection seam</span>
+</span><span id="line-1152"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-1153">
+</span><span id="line-1154">
 <div class="viewcode-block" id="as_embedder">
 <a class="viewcode-back" href="../../_autosummary/ef.embedder_adapters.html#ef.as_embedder">[docs]</a>
-</span><span id="line-1153"><span class="k">def</span><span class="w"> </span><span class="nf">as_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
-</span><span id="line-1154"><span class="w">    </span><span class="sd">"""Normalize ``x`` into an :class:`~ef.embedders.Embedder` — the DI seam.</span>
-</span><span id="line-1155">
-</span><span id="line-1156"><span class="sd">    The single place every ``ef`` entry point coerces a user-supplied embedder</span>
-</span><span id="line-1157"><span class="sd">    argument. Accepts, in order:</span>
-</span><span id="line-1158">
-</span><span id="line-1159"><span class="sd">    1. an existing :class:`~ef.embedders.Embedder` — returned unchanged;</span>
-</span><span id="line-1160"><span class="sd">    2. a URL string (``http://`` / ``https://``) — :func:`http_embedder`;</span>
-</span><span id="line-1161"><span class="sd">    3. a provider-prefixed string — ``"openai:&lt;model&gt;"``, ``"cohere:&lt;model&gt;"``,</span>
-</span><span id="line-1162"><span class="sd">       ``"voyage:&lt;model&gt;"`` or ``"gemini:&lt;model&gt;"`` — the matching hosted-API</span>
-</span><span id="line-1163"><span class="sd">       adapter;</span>
-</span><span id="line-1164"><span class="sd">    4. the bare string ``"hashing"`` — the dependency-free</span>
-</span><span id="line-1165"><span class="sd">       :class:`~ef.embedders.HashingEmbedder` (``ef``'s zero-install default);</span>
-</span><span id="line-1166"><span class="sd">    5. an ``"st:&lt;model&gt;"`` string, or any other bare model name —</span>
-</span><span id="line-1167"><span class="sd">       :func:`sentence_transformers_embedder` (the local neural default);</span>
-</span><span id="line-1168"><span class="sd">    6. a bare callable — wrapped in</span>
-</span><span id="line-1169"><span class="sd">       :class:`~ef.embedders.FunctionEmbedder` (the ``imbed``-embedder bridge).</span>
-</span><span id="line-1170">
-</span><span id="line-1171"><span class="sd">    Extra ``**kwargs`` are forwarded to the chosen factory.</span>
+</span><span id="line-1155"><span class="k">def</span><span class="w"> </span><span class="nf">as_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Embedder</span><span class="p">:</span>
+</span><span id="line-1156"><span class="w">    </span><span class="sd">"""Normalize ``x`` into an :class:`~ef.embedders.Embedder` — the DI seam.</span>
+</span><span id="line-1157">
+</span><span id="line-1158"><span class="sd">    The single place every ``ef`` entry point coerces a user-supplied embedder</span>
+</span><span id="line-1159"><span class="sd">    argument. Accepts, in order:</span>
+</span><span id="line-1160">
+</span><span id="line-1161"><span class="sd">    1. an existing :class:`~ef.embedders.Embedder` — returned unchanged;</span>
+</span><span id="line-1162"><span class="sd">    2. a URL string (``http://`` / ``https://``) — :func:`http_embedder`;</span>
+</span><span id="line-1163"><span class="sd">    3. a provider-prefixed string — ``"openai:&lt;model&gt;"``, ``"cohere:&lt;model&gt;"``,</span>
+</span><span id="line-1164"><span class="sd">       ``"voyage:&lt;model&gt;"`` or ``"gemini:&lt;model&gt;"`` — the matching hosted-API</span>
+</span><span id="line-1165"><span class="sd">       adapter;</span>
+</span><span id="line-1166"><span class="sd">    4. the bare string ``"hashing"`` — the dependency-free</span>
+</span><span id="line-1167"><span class="sd">       :class:`~ef.embedders.HashingEmbedder` (``ef``'s zero-install default);</span>
+</span><span id="line-1168"><span class="sd">    5. an ``"st:&lt;model&gt;"`` string, or any other bare model name —</span>
+</span><span id="line-1169"><span class="sd">       :func:`sentence_transformers_embedder` (the local neural default);</span>
+</span><span id="line-1170"><span class="sd">    6. a bare callable — wrapped in</span>
+</span><span id="line-1171"><span class="sd">       :class:`~ef.embedders.FunctionEmbedder` (the ``imbed``-embedder bridge).</span>
 </span><span id="line-1172">
-</span><span id="line-1173"><span class="sd">    Raises:</span>
-</span><span id="line-1174"><span class="sd">        TypeError: if ``x`` is none of the above.</span>
-</span><span id="line-1175">
-</span><span id="line-1176"><span class="sd">    &gt;&gt;&gt; import numpy as np</span>
-</span><span id="line-1177"><span class="sd">    &gt;&gt;&gt; e = as_embedder(lambda ts: np.zeros((len(ts), 2)), model_id='zero@2')</span>
-</span><span id="line-1178"><span class="sd">    &gt;&gt;&gt; type(e).__name__</span>
-</span><span id="line-1179"><span class="sd">    'FunctionEmbedder'</span>
-</span><span id="line-1180"><span class="sd">    """</span>
-</span><span id="line-1181">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Embedder</span><span class="p">):</span>
-</span><span id="line-1182">        <span class="k">return</span> <span class="n">x</span>
-</span><span id="line-1183">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-1184">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"http://"</span><span class="p">,</span> <span class="s2">"https://"</span><span class="p">)):</span>
-</span><span id="line-1185">            <span class="k">return</span> <span class="n">http_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1186">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"openai:"</span><span class="p">):</span>
-</span><span id="line-1187">            <span class="k">return</span> <span class="n">openai_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"openai:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1188">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"cohere:"</span><span class="p">):</span>
-</span><span id="line-1189">            <span class="k">return</span> <span class="n">cohere_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"cohere:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1190">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"voyage:"</span><span class="p">):</span>
-</span><span id="line-1191">            <span class="k">return</span> <span class="n">voyage_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"voyage:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1192">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"gemini:"</span><span class="p">):</span>
-</span><span id="line-1193">            <span class="k">return</span> <span class="n">gemini_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"gemini:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1194">        <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="s2">"hashing"</span><span class="p">:</span>
-</span><span id="line-1195">            <span class="k">return</span> <span class="n">HashingEmbedder</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1196">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"st:"</span><span class="p">):</span>
-</span><span id="line-1197">            <span class="k">return</span> <span class="n">sentence_transformers_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"st:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1198">        <span class="k">return</span> <span class="n">sentence_transformers_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1199">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
-</span><span id="line-1200">        <span class="k">return</span> <span class="n">FunctionEmbedder</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-1201">    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-</span><span id="line-1202">        <span class="sa">f</span><span class="s2">"Cannot interpret </span><span class="si">{</span><span class="n">x</span><span class="si">!r}</span><span class="s2"> as an Embedder. Pass an Embedder, a model-name "</span>
-</span><span id="line-1203">        <span class="sa">f</span><span class="s2">"string ('all-MiniLM-L6-v2', 'openai:text-embedding-3-small'), a URL, "</span>
-</span><span id="line-1204">        <span class="sa">f</span><span class="s2">"or a callable mapping texts to vectors."</span>
-</span><span id="line-1205">    <span class="p">)</span></div>
+</span><span id="line-1173"><span class="sd">    Extra ``**kwargs`` are forwarded to the chosen factory.</span>
+</span><span id="line-1174">
+</span><span id="line-1175"><span class="sd">    Raises:</span>
+</span><span id="line-1176"><span class="sd">        TypeError: if ``x`` is none of the above.</span>
+</span><span id="line-1177">
+</span><span id="line-1178"><span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+</span><span id="line-1179"><span class="sd">    &gt;&gt;&gt; e = as_embedder(lambda ts: np.zeros((len(ts), 2)), model_id='zero@2')</span>
+</span><span id="line-1180"><span class="sd">    &gt;&gt;&gt; type(e).__name__</span>
+</span><span id="line-1181"><span class="sd">    'FunctionEmbedder'</span>
+</span><span id="line-1182"><span class="sd">    """</span>
+</span><span id="line-1183">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Embedder</span><span class="p">):</span>
+</span><span id="line-1184">        <span class="k">return</span> <span class="n">x</span>
+</span><span id="line-1185">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-1186">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"http://"</span><span class="p">,</span> <span class="s2">"https://"</span><span class="p">)):</span>
+</span><span id="line-1187">            <span class="k">return</span> <span class="n">http_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1188">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"openai:"</span><span class="p">):</span>
+</span><span id="line-1189">            <span class="k">return</span> <span class="n">openai_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"openai:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1190">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"cohere:"</span><span class="p">):</span>
+</span><span id="line-1191">            <span class="k">return</span> <span class="n">cohere_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"cohere:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1192">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"voyage:"</span><span class="p">):</span>
+</span><span id="line-1193">            <span class="k">return</span> <span class="n">voyage_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"voyage:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1194">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"gemini:"</span><span class="p">):</span>
+</span><span id="line-1195">            <span class="k">return</span> <span class="n">gemini_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"gemini:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1196">        <span class="k">if</span> <span class="n">x</span> <span class="o">==</span> <span class="s2">"hashing"</span><span class="p">:</span>
+</span><span id="line-1197">            <span class="k">return</span> <span class="n">HashingEmbedder</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1198">        <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"st:"</span><span class="p">):</span>
+</span><span id="line-1199">            <span class="k">return</span> <span class="n">sentence_transformers_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"st:"</span><span class="p">)</span> <span class="p">:],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1200">        <span class="k">return</span> <span class="n">sentence_transformers_embedder</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1201">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+</span><span id="line-1202">        <span class="k">return</span> <span class="n">FunctionEmbedder</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="line-1203">    <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+</span><span id="line-1204">        <span class="sa">f</span><span class="s2">"Cannot interpret </span><span class="si">{</span><span class="n">x</span><span class="si">!r}</span><span class="s2"> as an Embedder. Pass an Embedder, a model-name "</span>
+</span><span id="line-1205">        <span class="sa">f</span><span class="s2">"string ('all-MiniLM-L6-v2', 'openai:text-embedding-3-small'), a URL, "</span>
+</span><span id="line-1206">        <span class="sa">f</span><span class="s2">"or a callable mapping texts to vectors."</span>
+</span><span id="line-1207">    <span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -1419,7 +1421,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=904119ea"></script>
+    <script src="../../_static/documentation_options.js?v=73657eb8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

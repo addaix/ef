@@ -258,7 +258,7 @@ Example — wrap a plain function and embed two strings:
 | [`EmbedderError`](#ef.EmbedderError)   | Raised for embedder-specific failures (shape mismatch, batch job failure).   |
 |------------------------------------------------------------------|------------------------------------------------------------------------------|
 
-### *class* ef.ArtifactGraph(, store=None, producers=None, edges=None, ops=None)
+### *class* ef.ArtifactGraph(`*`, store=None, producers=None, edges=None, ops=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -557,7 +557,7 @@ Subclasses set `model_id` / `dim` / `normalized` /
   override it only for a genuinely async provider Batch API;
 - a readable `repr`.
 
-#### embed_batch(texts, , input_type=None, \*\*backend)
+#### embed_batch(texts, `*`, input_type=None, \*\*backend)
 
 Default: embed synchronously and return a finished handle.
 
@@ -575,7 +575,7 @@ A subclass implements `__call__`; in return it gets a default
 backend) and a readable `repr`. Subclassing is purely a convenience;
 satisfying [`Segmenter`](#ef.Segmenter) structurally is what matters.
 
-#### batch(docs,)
+#### batch(docs, `/`)
 
 Default: segment each document independently.
 
@@ -625,7 +625,7 @@ pass) also offers `batch`. [`BaseSegmenter`](#ef.BaseSegmenter) supplies a corre
 un-optimized — default, so every [`BaseSegmenter`](#ef.BaseSegmenter) subclass is already
 a [`BatchedSegmenter`](#ef.BatchedSegmenter).
 
-#### batch(docs,)
+#### batch(docs, `/`)
 
 Segment each document in `docs`, yielding one segment-stream each.
 
@@ -648,7 +648,7 @@ One row per embedder: its `{metric: value}` (plus an `embedder` key).
 [{'embedder': 'a', 'ndcg@10': 0.5}]
 ```
 
-### *class* ef.CachedEmbedder(inner, store, , cache_queries=False)
+### *class* ef.CachedEmbedder(inner, store, `*`, cache_queries=False)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -685,7 +685,7 @@ Returns True when the argument x is true, False otherwise.
 The builtins True and False are the only two instances of the class bool.
 The class bool is a subclass of the class int, and cannot be subclassed.
 
-### *class* ef.ChangeDetectingCorpus(corpus=None, , on_change=None, hashes=None, content_keys=None, fingerprint=None)
+### *class* ef.ChangeDetectingCorpus(corpus=None, `*`, on_change=None, hashes=None, content_keys=None, fingerprint=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -853,7 +853,7 @@ Keys:
   dim: the embedding dimensionality.
   config_id: the content hash of the segmenter+embedder pipeline.
 
-### *class* ef.EfService(, default_embedder=None)
+### *class* ef.EfService(`*`, default_embedder=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -905,7 +905,7 @@ Return the [`CorpusInfo`](#ef.CorpusInfo) of a registered corpus.
 * **Return type:**
   [`CorpusInfo`](ef.service.html.md#ef.service.CorpusInfo)
 
-#### create_corpus(sources, , embedder=None, segmenter=None, corpus_id=None, embedder_api_key=None)
+#### create_corpus(sources, `*`, embedder=None, segmenter=None, corpus_id=None, embedder_api_key=None)
 
 Index `sources` into a new corpus, register it, return its [`CorpusInfo`](#ef.CorpusInfo).
 
@@ -948,7 +948,7 @@ Drop a corpus from the registry, releasing its index.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### explore_corpus(corpus_id, , dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, label=False)
+#### explore_corpus(corpus_id, `*`, dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, label=False)
 
 Project & cluster a registered corpus — the corpus-map surface.
 
@@ -979,7 +979,7 @@ Return the [`CorpusInfo`](#ef.CorpusInfo) of every registered corpus.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`CorpusInfo`](ef.service.html.md#ef.service.CorpusInfo)]
 
-#### retrieve(corpus_id, query, , limit=10)
+#### retrieve(corpus_id, query, `*`, limit=10)
 
 Retrieve ranked [`Segment`](ef.segments.html.md#ef.segments.Segment)s — the RAG-plug-in shape.
 
@@ -993,7 +993,7 @@ returns context; it does not synthesize answers.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](ef.segments.html.md#ef.segments.Segment)]
 
-#### search(corpus_id, query, , limit=10)
+#### search(corpus_id, query, `*`, limit=10)
 
 Search a registered corpus — up to `limit` ranked [`SearchHit`](ef.source_manager.html.md#ef.source_manager.SearchHit)s.
 
@@ -1013,8 +1013,8 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 Structural type for an embedder: a batch callable plus metadata.
 
 An embedder maps `Iterable[str]` to an `ndarray` of shape `(n, dim)`.
-The four metadata attributes are the single source of truth \*on the object
-itself\* — no global registry, no config singleton.
+The four metadata attributes are the single source of truth *on the object
+itself* — no global registry, no config singleton.
 
 #### model_id
 
@@ -1048,7 +1048,7 @@ The `InputType` values this embedder acts on
 * **Type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'query'`, `'document'`, `'classification'`, `'clustering'`], [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-#### embed_batch(texts, , input_type=None, \*\*backend)
+#### embed_batch(texts, `*`, input_type=None, \*\*backend)
 
 Submit an embed job, returning a [`BatchHandle`](#ef.BatchHandle).
 
@@ -1060,6 +1060,8 @@ Submit an embed job, returning a [`BatchHandle`](#ef.BatchHandle).
 Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)
 
 Raised for embedder-specific failures (shape mismatch, batch job failure).
+
+`status_code` is the HTTP status when a service answered with one, else `None`.
 
 ### *class* ef.ExploreResult
 
@@ -1083,7 +1085,7 @@ Keys:
   <br/>
   > was called with `label=True`.
 
-### *class* ef.FunctionEmbedder(func, , model_id=None, dim=None, normalized=False, honored_input_types=(), pass_backend=True)
+### *class* ef.FunctionEmbedder(func, `*`, model_id=None, dim=None, normalized=False, honored_input_types=(), pass_backend=True)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -1147,7 +1149,7 @@ of plain strings. Each piece the callable yields is normalized:
 (2, 3, 1)
 ```
 
-### *class* ef.HashingEmbedder(, dim=512, ngram_range=(1, 2), sublinear_tf=True)
+### *class* ef.HashingEmbedder(`*`, dim=512, ngram_range=(1, 2), sublinear_tf=True)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -1237,7 +1239,7 @@ likewise the distinct `config_hash` values.
 * **Type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### *class* ef.InstructionEmbedder(inner, , query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
+### *class* ef.InstructionEmbedder(inner, `*`, query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -1298,7 +1300,7 @@ Metadata:
 True
 ```
 
-#### embed_batch(texts, , input_type=None, \*\*backend)
+#### embed_batch(texts, `*`, input_type=None, \*\*backend)
 
 Prefix, then use the inner embedder’s own (possibly async) batch API.
 
@@ -1318,7 +1320,7 @@ Returns True when the argument x is true, False otherwise.
 The builtins True and False are the only two instances of the class bool.
 The class bool is a subclass of the class int, and cannot be subclassed.
 
-### *class* ef.MultiEmbedder(routes, predicate, , default=None)
+### *class* ef.MultiEmbedder(routes, predicate, `*`, default=None)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -1428,8 +1430,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A declarative recipe for one produced artifact — the graph’s node type.
 
-A [`ProducerSpec`](#ef.ProducerSpec) says: *this artifact is produced by op* `op` \*at
-version\* `op_version`, *applied to the artifacts* `inputs`  *(passed
+A [`ProducerSpec`](#ef.ProducerSpec) says: *this artifact is produced by op* `op` *at
+version* `op_version`, *applied to the artifacts* `inputs`  *(passed
 positionally), with the keyword parameters* `params`. It does **not**
 hold the producer callable — only the string `op` key — so a spec is
 fully serializable ([`as_dict()`](#ef.ProducerSpec.as_dict) / [`from_dict()`](#ef.ProducerSpec.from_dict)) and the graph’s
@@ -1640,8 +1642,8 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 A callable that re-scores `(query, segments)` — higher means more relevant.
 
 The structural contract a reranker satisfies: given the query and a list of
-candidate [`Segment`](ef.segments.html.md#ef.segments.Segment)s, return \*\*one score per
-segment\*\*, in the same order. [`rerank()`](#ef.rerank) sorts by these scores. It is a
+candidate [`Segment`](ef.segments.html.md#ef.segments.Segment)s, return **one score per
+segment**, in the same order. [`rerank()`](#ef.rerank) sorts by these scores. It is a
 `@runtime_checkable Protocol`, not a base class — a plain function of the
 right shape already *is* a [`Reranker`](#ef.Reranker).
 
@@ -1736,7 +1738,8 @@ Heuristic: retry transient failures (429, 5xx, connection/timeout).
 
 Per-request 400-class errors are *not* retried — the same request would fail
 identically. Recognizes the `status_code`/`status` attribute carried by
-most HTTP-client SDK exceptions (incl. the OpenAI SDK).
+most HTTP-client SDK exceptions (incl. the OpenAI SDK) and by the
+[`EmbedderError`](ef.embedders.html.md#ef.embedders.EmbedderError) of `ef`’s own REST adapters.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
@@ -1808,7 +1811,7 @@ the corpus key of the source document, if recorded.
 ('hi', 0.9, 'doc-1')
 ```
 
-### *class* ef.SearchableCorpus(collection, embedder, , config=None)
+### *class* ef.SearchableCorpus(collection, embedder, `*`, config=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1829,7 +1832,7 @@ multi-config live on [`SourceManager`](#ef.SourceManager).
 >>> # built for you by ingest(); see the module docstring for a full example.
 ```
 
-#### retrieve(query, , limit=10, filter=None)
+#### retrieve(query, `*`, limit=10, filter=None)
 
 Retrieve ranked [`Segment`](ef.segments.html.md#ef.segments.Segment)s — the RAG-plug-in surface.
 
@@ -1848,7 +1851,7 @@ See [`hits_to_segments()`](#ef.hits_to_segments) for how the score is dropped an
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](ef.segments.html.md#ef.segments.Segment)]
 
-#### search(query, , limit=10, filter=None)
+#### search(query, `*`, limit=10, filter=None)
 
 Search the indexed corpus — return up to `limit` ranked [`SearchHit`](#ef.SearchHit)s.
 
@@ -1928,7 +1931,7 @@ satisfies `isinstance(x, Segmenter)`. Treat it as documentation of intent,
 not a discriminating check — [`as_segmenter()`](ef.segmenter_adapters.html.md#ef.segmenter_adapters.as_segmenter) is
 the seam that turns an arbitrary callable into a *well-behaved* segmenter.
 
-### *class* ef.SourceManager(corpus=None, , segmenter=None, embedder=None, store=None, cache=None, auto_refresh=False, embedder_api_key=None)
+### *class* ef.SourceManager(corpus=None, `*`, segmenter=None, embedder=None, store=None, cache=None, auto_refresh=False, embedder_api_key=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2033,7 +2036,7 @@ content hashes the artifact ultimately derives from.
 * **Return type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### materialize(config=None, , sources=None)
+#### materialize(config=None, `*`, sources=None)
 
 Index the corpus through one config (or all) — corpus → segment → embed → `vd`.
 
@@ -2081,7 +2084,7 @@ was emptied and rebuilt.
 * **Returns:**
   a [`RefreshReport`](ef.refresh.html.md#ef.refresh.RefreshReport).
 
-#### refresh(config=None, , sources=None, mode='full')
+#### refresh(config=None, `*`, sources=None, mode='full')
 
 Re-sync one config’s `vd` index with the current corpus.
 
@@ -2122,7 +2125,7 @@ edits without any change-detection wrapper.
 False
 ```
 
-#### register_config(name='default', , segmenter=None, embedder=None, embedder_api_key=None)
+#### register_config(name='default', `*`, segmenter=None, embedder=None, embedder_api_key=None)
 
 Register a named segmenter+embedder pipeline; return its [`ConfigId`](ef.config.html.md#ef.config.ConfigId).
 
@@ -2157,7 +2160,7 @@ to the same [`PipelineSpec`](ef.config.html.md#ef.config.PipelineSpec) share one
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### retrieve(query, , config=None, limit=10, filter=None)
+#### retrieve(query, `*`, config=None, limit=10, filter=None)
 
 Retrieve ranked [`Segment`](ef.segments.html.md#ef.segments.Segment)s — the RAG-plug-in surface.
 
@@ -2190,7 +2193,7 @@ corpus pass) over `scan` (one collection pass per changed source).
 * **Return type:**
   [`CorpusDiff`](ef.corpus.html.md#ef.corpus.CorpusDiff)
 
-#### search(query, , config=None, limit=10, filter=None)
+#### search(query, `*`, config=None, limit=10, filter=None)
 
 Search one config’s index — return up to `limit` ranked [`SearchHit`](#ef.SearchHit)s.
 
@@ -2243,8 +2246,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 One step of a pipeline — a serializable recipe for an op application.
 
 A [`TransformSpec`](#ef.TransformSpec) names *which op* (`op`, a key resolved through
-the [`ArtifactGraph`](ef.artifact_graph.html.md#ef.artifact_graph.ArtifactGraph)’s `ops` registry), \*at which
-version\* (`op_version` — it participates in every downstream hash), and
+the [`ArtifactGraph`](ef.artifact_graph.html.md#ef.artifact_graph.ArtifactGraph)’s `ops` registry), *at which
+version* (`op_version` — it participates in every downstream hash), and
 *with which keyword params* (`params`). It does **not** record the step’s
 inputs: those are wired structurally by the [`PipelineSpec`](#ef.PipelineSpec) (the embed
 step consumes the segment step’s output). It is the per-step counterpart of
@@ -2328,7 +2331,7 @@ False
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ef.as_corpus(x=None, , \*\*kwargs)
+### ef.as_corpus(x=None, `/`, \*\*kwargs)
 
 Normalize `x` into a corpus (`MutableMapping[source_id, Source]`).
 
@@ -2453,7 +2456,7 @@ The `id` is always present on the result (derived if absent).
 0
 ```
 
-### ef.as_segmenter(x=None, , \*\*kwargs)
+### ef.as_segmenter(x=None, `/`, \*\*kwargs)
 
 Normalize `x` into a [`Segmenter`](ef.segmenters.html.md#ef.segmenters.Segmenter) — the DI seam.
 
@@ -2498,7 +2501,7 @@ optionally caps the ranking.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.benchmark_embedders(corpus_sources, embedders, qrels, queries, , distractors=None, hard_positives=None, k_values=(10, 20), segmenter=None, limit=None)
+### ef.benchmark_embedders(corpus_sources, embedders, qrels, queries, `*`, distractors=None, hard_positives=None, k_values=(10, 20), segmenter=None, limit=None)
 
 Re-index the same corpus under each embedder and tabulate the metrics.
 
@@ -2550,7 +2553,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ef.cluster(data, , method='kmeans', n_clusters=8, min_cluster_size=5, embedder=None, normalize=True, random_state=42)
+### ef.cluster(data, `*`, method='kmeans', n_clusters=8, min_cluster_size=5, embedder=None, normalize=True, random_state=42)
 
 Cluster a corpus’s embeddings (use cases §G2).
 
@@ -2585,7 +2588,7 @@ density-based clustering (and a noise label `-1`) and needs the
 True
 ```
 
-### ef.cohere_embedder(model='embed-v4.0', , dim=None, api_key=None, batch_size=96, timeout=60.0)
+### ef.cohere_embedder(model='embed-v4.0', `*`, dim=None, api_key=None, batch_size=96, timeout=60.0)
 
 Build a Cohere-embeddings [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -2630,7 +2633,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ef.content_hash(source, , content_keys=None)
+### ef.content_hash(source, `*`, content_keys=None)
 
 Content hash of a source document — `sha256` of its normalized content.
 
@@ -2717,7 +2720,7 @@ context recall, use [`as_ragas_dataset()`](#ef.as_ragas_dataset) and Ragas.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.cross_encoder_reranker(model_name='cross-encoder/ms-marco-MiniLM-L-6-v2', , device=None, batch_size=32, \*\*predict_kwargs)
+### ef.cross_encoder_reranker(model_name='cross-encoder/ms-marco-MiniLM-L-6-v2', `*`, device=None, batch_size=32, \*\*predict_kwargs)
 
 Build a [`Reranker`](#ef.Reranker) backed by a sentence-transformers `CrossEncoder`.
 
@@ -2790,7 +2793,7 @@ exactly the buckets it belongs in:
 * **Returns:**
   a [`StalenessReport`](#ef.StalenessReport).
 
-### ef.embed_length_sorted(texts, encode, , batch_size=128)
+### ef.embed_length_sorted(texts, encode, `*`, batch_size=128)
 
 Encode `texts` in length-sorted batches; return vectors in caller order.
 
@@ -2818,7 +2821,7 @@ callers never sort, pad, or un-sort themselves.
 [3.0, 1.0, 5.0, 2.0]
 ```
 
-### ef.evaluate_rag(samples, , metrics=('exact_match', 'token_f1', 'context_recall', 'context_precision', 'non_empty_rate'))
+### ef.evaluate_rag(samples, `*`, metrics=('exact_match', 'token_f1', 'context_recall', 'context_precision', 'non_empty_rate'))
 
 Score RAG samples with deterministic, reference-based lexical metrics.
 
@@ -2861,7 +2864,7 @@ same samples to [`as_ragas_dataset()`](#ef.as_ragas_dataset) and run Ragas with 
 0.5
 ```
 
-### ef.evaluate_retrieval(retriever, qrels, queries, , k_values=(1, 5, 10, 100), metrics=('ndcg', 'recall', 'precision', 'mrr', 'map'), limit=None, distractors=None, hard_positives=None)
+### ef.evaluate_retrieval(retriever, qrels, queries, `*`, k_values=(1, 5, 10, 100), metrics=('ndcg', 'recall', 'precision', 'mrr', 'map'), limit=None, distractors=None, hard_positives=None)
 
 Score a retriever against a BEIR-shaped evaluation set.
 
@@ -2932,7 +2935,7 @@ report.primary            # mean NDCG@10
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.explore(data, , dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, min_cluster_size=5, label=False, context=' ', n_words=4, embedder=None, random_state=42)
+### ef.explore(data, `*`, dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, min_cluster_size=5, label=False, context=' ', n_words=4, embedder=None, random_state=42)
 
 Project, cluster and (optionally) label a corpus in one call.
 
@@ -3034,7 +3037,7 @@ what makes a content hash built from it correct.
 {'segments': 'seg-1', 'input_type': 'document', 'dim': None}
 ```
 
-### ef.gemini_embedder(model='gemini-embedding-001', , dim=None, api_key=None, batch_size=100, timeout=60.0)
+### ef.gemini_embedder(model='gemini-embedding-001', `*`, dim=None, api_key=None, batch_size=100, timeout=60.0)
 
 Build a Google Gemini [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -3069,7 +3072,7 @@ Fraction of the *hard positives* (e.g. thin-description docs) found in the top `
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.hierarchical(segmenters,)
+### ef.hierarchical(segmenters, `/`)
 
 Compose segmenters into levels — each segments the previous level’s output.
 
@@ -3142,7 +3145,7 @@ service, override `payload_builder` and/or `response_parser`.
 
 Uses only the stdlib — no extra dependency.
 
-### ef.imbed_segmenter(name='default', , \*\*kwargs)
+### ef.imbed_segmenter(name='default', `/`, \*\*kwargs)
 
 Build a [`Segmenter`](ef.segmenters.html.md#ef.segmenters.Segmenter) from `imbed`’s segmenter registry.
 
@@ -3162,7 +3165,7 @@ so it emits well-formed [`Segment`](ef.segments.html.md#ef.segments.Segment) pie
 
 Requires the `imbed` package (`pip install 'ef[imbed]'`).
 
-### ef.ingest(sources, , segmenter=None, embedder=None, store=None, cache=None)
+### ef.ingest(sources, `*`, segmenter=None, embedder=None, store=None, cache=None)
 
 Index `sources` and return a ready-to-search [`SearchableCorpus`](#ef.SearchableCorpus) — one call.
 
@@ -3191,7 +3194,7 @@ it, and hands back the thin [`SearchableCorpus`](#ef.SearchableCorpus).
 
 See the module docstring for a complete offline example.
 
-### ef.instruction_arms(base, tuned=None, , instruction='Instruct: Given a topic, retrieve software packages whose main purpose is that topic, not packages that only mention related words\\nQuery:', base_instruction=None)
+### ef.instruction_arms(base, tuned=None, `*`, instruction='Instruct: Given a topic, retrieve software packages whose main purpose is that topic, not packages that only mention related words\\nQuery:', base_instruction=None)
 
 The four arms of the instruction experiment (A, B, C, C’).
 
@@ -3220,7 +3223,7 @@ specs; without `tuned` only A and B are built.
 ['A', 'B', 'C', "C'"]
 ```
 
-### ef.instruction_verdict(metrics, , k=20, fp_cut=0.5, control_tolerance=0.02, control_metrics=('ndcg', 'recall', 'fp_rate'))
+### ef.instruction_verdict(metrics, `*`, k=20, fp_cut=0.5, control_tolerance=0.02, control_metrics=('ndcg', 'recall', 'fp_rate'))
 
 Check ef#34’s success line from `{arm: {"fp_rate@20": ..., ...}}`.
 
@@ -3250,7 +3253,7 @@ Accepts `BenchmarkReport.rows` turned into a mapping, e.g.
 (True, 0.75, True)
 ```
 
-### ef.label_clusters(segments, labels, , context=' ', n_words=4, n_samples=None, \*\*labeler_kwargs)
+### ef.label_clusters(segments, labels, `*`, context=' ', n_words=4, n_samples=None, \*\*labeler_kwargs)
 
 Name each cluster with a short LLM-generated title (use cases §G3).
 
@@ -3285,7 +3288,7 @@ reuses `imbed` (design notes §7).
 >>> # -> {0: 'Neural network training', 1: 'Dataset preprocessing'}
 ```
 
-### ef.line_segmenter(doc,)
+### ef.line_segmenter(doc, `/`)
 
 Segment a document into its non-empty lines.
 
@@ -3304,7 +3307,7 @@ ready-made segmenter.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/typing.html#typing.Iterator)[[`Segment`](ef.segments.html.md#ef.segments.Segment)]
 
-### ef.make_segment(text, , id=None, parent_id=None, start=None, end=None, index=None, tokens=None, metadata=None)
+### ef.make_segment(text, `*`, id=None, parent_id=None, start=None, end=None, index=None, tokens=None, metadata=None)
 
 Build a [`Segment`](#ef.Segment), deriving a content-based `id` if none given.
 
@@ -3365,7 +3368,7 @@ relevant doc was judged.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.openai_embedder(model='text-embedding-3-small', , dim=None, api_key=None, client=None, batch_size=2048, poll_interval=30.0)
+### ef.openai_embedder(model='text-embedding-3-small', `*`, dim=None, api_key=None, client=None, batch_size=2048, poll_interval=30.0)
 
 Build an OpenAI-embeddings [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -3385,7 +3388,7 @@ Build an OpenAI-embeddings [`Embedder`](ef.embedders.html.md#ef.embedders.Embedd
 
 Requires the `openai` package (`pip install 'ef[openai]'`).
 
-### ef.plan_refresh(report, , mode='full', scope=None)
+### ef.plan_refresh(report, `*`, mode='full', scope=None)
 
 Turn a [`StalenessReport`](ef.diagnostics.html.md#ef.diagnostics.StalenessReport) into a [`RefreshPlan`](#ef.RefreshPlan).
 
@@ -3457,13 +3460,13 @@ True
 * **Return type:**
   [`ProducerSpec`](ef.artifact_graph.html.md#ef.artifact_graph.ProducerSpec)
 
-### ef.project(data, , dims=2, method='auto', embedder=None, n_neighbors=15, min_dist=0.1, metric='cosine', pca_components=50, random_state=42)
+### ef.project(data, `*`, dims=2, method='auto', embedder=None, n_neighbors=15, min_dist=0.1, metric='cosine', pca_components=50, random_state=42)
 
 Project a corpus’s embeddings to `dims` coordinates for visualization.
 
 The canonical “show me the shape of the corpus” operation (use cases §G1).
-The default `method='auto'` runs the design-notes §8.4 recipe — \*\*PCA →
-UMAP\*\*, `cosine` metric, seeded: PCA first compresses high-dimensional
+The default `method='auto'` runs the design-notes §8.4 recipe — **PCA →
+UMAP**, `cosine` metric, seeded: PCA first compresses high-dimensional
 embeddings to `pca_components` (cheap denoising), then UMAP lays them out
 in `dims` dimensions.
 
@@ -3501,7 +3504,7 @@ in `dims` dimensions.
 (20, 3)
 ```
 
-### ef.read_beir(directory, , qrels=None)
+### ef.read_beir(directory, `*`, qrels=None)
 
 Load a BEIR-format dataset from disk into the in-memory evaluation triple.
 
@@ -3525,7 +3528,7 @@ record’s `title` and `text` joined — the BEIR convention.
   [**FileNotFoundError**](https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError) – if `corpus.jsonl`, `queries.jsonl` or the qrels
       file is missing.
 
-### ef.read_graded_cases(cases_path, named_sets_path=None, , grades={'core': 2.0, 'strong': 1.0}, probes=None)
+### ef.read_graded_cases(cases_path, named_sets_path=None, `*`, grades={'core': 2.0, 'strong': 1.0}, probes=None)
 
 Load an `ir.eval`-style graded case file (and named sets) as a benchmark.
 
@@ -3613,7 +3616,7 @@ manager to a corpus you build yourself.
 * **Returns:**
   a `Callable[[ChangeEvent], None]` for `on_change`.
 
-### ef.rerank(query, segments, reranker, , limit=None)
+### ef.rerank(query, segments, reranker, `*`, limit=None)
 
 Re-score `segments` against `query` with `reranker` and re-order them.
 
@@ -3645,7 +3648,7 @@ by descending score (ties keep their incoming order), optionally trimmed to
 3.0
 ```
 
-### ef.run_arms(corpus, arms, benchmark, , k_values=(10, 20), segmenter=None, doc_vectors=None)
+### ef.run_arms(corpus, arms, benchmark, `*`, k_values=(10, 20), segmenter=None, doc_vectors=None)
 
 Score every arm on the same segmented corpus; one row per arm.
 
@@ -3715,7 +3718,7 @@ constructor.
 * **Return type:**
   [`SegmentRecord`](ef.segments.html.md#ef.segments.SegmentRecord)
 
-### ef.sentence_transformers_embedder(model_name='all-MiniLM-L6-v2', , device=None, normalize=False, batch_size=128, model_path=None, query_prompt=None, document_prompt=None, prompt_names=None, dtype=None, \*\*st_kwargs)
+### ef.sentence_transformers_embedder(model_name='all-MiniLM-L6-v2', `*`, device=None, normalize=False, batch_size=128, model_path=None, query_prompt=None, document_prompt=None, prompt_names=None, dtype=None, \*\*st_kwargs)
 
 Build a local sentence-transformers [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -3764,7 +3767,7 @@ sentence-transformers >= 2.4.
 
 Requires `sentence-transformers` (`pip install 'ef[sentence-transformers]'`).
 
-### ef.step_params(op, raw_params=None, , n_inputs=1)
+### ef.step_params(op, raw_params=None, `*`, n_inputs=1)
 
 The canonical *keyword* params of an op step — its inputs dropped.
 
@@ -3812,7 +3815,7 @@ bags — a graded credit where [`exact_match()`](#ef.exact_match) is all-or-noth
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.voyage_embedder(model='voyage-3.5', , dim=None, api_key=None, batch_size=1000, timeout=60.0)
+### ef.voyage_embedder(model='voyage-3.5', `*`, dim=None, api_key=None, batch_size=1000, timeout=60.0)
 
 Build a Voyage AI [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -3857,7 +3860,7 @@ helper) — for token-measured overlap use a segmenter’s own `chunk_overlap`.
 * **Return type:**
   [`Segmenter`](ef.segmenters.html.md#ef.segmenters.Segmenter)
 
-### ef.with_reranker(retriever, reranker, , fetch_k=50)
+### ef.with_reranker(retriever, reranker, `*`, fetch_k=50)
 
 Decorate a retrieve-style callable with a two-stage reranking pass.
 

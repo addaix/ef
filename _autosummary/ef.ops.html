@@ -188,7 +188,7 @@ is what makes config branching free (design notes §3.1).</p>
 <td><p>A stable identity string for a segmenter — the content-addressing key.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#ef.ops.embedder_identity" title="ef.ops.embedder_identity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">embedder_identity</span></code></a>(embedder)</p></td>
-<td><p>The content-addressing identity of an embedder — its <code class="docutils literal notranslate"><span class="pre">model_id</span></code>.</p></td>
+<td><p>The content-addressing identity of an embedder — its <code class="docutils literal notranslate"><span class="pre">model_id</span></code>, and more.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#ef.ops.make_segment_op" title="ef.ops.make_segment_op"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_segment_op</span></code></a>(segmenter)</p></td>
 <td><p>Build the <strong>segment</strong> op — a leaf source → its list of <code class="xref py py-class docutils literal notranslate"><span class="pre">Segment</span></code>s.</p></td>
@@ -215,8 +215,8 @@ see <a class="reference internal" href="#ef.ops.SEGMENT_OP_VERSION" title="ef.op
 <dt class="sig sig-object py" id="ef.ops.SEGMENT_OP_VERSION">
 <span class="sig-prename descclassname"><span class="pre">ef.ops.</span></span><span class="sig-name descname"><span class="pre">SEGMENT_OP_VERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'1'</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.ops.SEGMENT_OP_VERSION" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.ops.SEGMENT_OP_VERSION'">¶</a></dt>
 <dd><p>Version of the <a class="reference internal" href="#ef.ops.make_segment_op" title="ef.ops.make_segment_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_segment_op()</span></code></a> wrapper. It participates in every
-downstream <a class="reference internal" href="ef.artifact_graph.html#ef.artifact_graph.artifact_id" title="ef.artifact_graph.artifact_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">artifact_id()</span></code></a>, so **bump it on any
-behavior change** to how a segment artifact is produced — the graph trusts
+downstream <a class="reference internal" href="ef.artifact_graph.html#ef.artifact_graph.artifact_id" title="ef.artifact_graph.artifact_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">artifact_id()</span></code></a>, so <strong>bump it on any
+behavior change</strong> to how a segment artifact is produced — the graph trusts
 the version and cannot inspect the code (a silent change serves stale cache).</p>
 </dd></dl>
 <dl class="py function">
@@ -242,15 +242,19 @@ vector — and <code class="docutils literal notranslate"><span class="pre">para
 <dl class="py function">
 <dt class="sig sig-object py" id="ef.ops.embedder_identity">
 <span class="sig-prename descclassname"><span class="pre">ef.ops.</span></span><span class="sig-name descname"><span class="pre">embedder_identity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">embedder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ef/ops.html#embedder_identity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.ops.embedder_identity" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.ops.embedder_identity'">¶</a></dt>
-<dd><p>The content-addressing identity of an embedder — its <code class="docutils literal notranslate"><span class="pre">model_id</span></code>.</p>
-<p><a class="reference internal" href="ef.embedders.html#ef.embedders.Embedder.model_id" title="ef.embedders.Embedder.model_id"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Embedder.model_id</span></code></a> already bakes in
-everything that changes the vector (provider, model, dimensionality), so it
-<em>is</em> the identity — this function just names that fact for symmetry with
-<a class="reference internal" href="#ef.ops.segmenter_identity" title="ef.ops.segmenter_identity"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmenter_identity()</span></code></a>.</p>
+<dd><p>The content-addressing identity of an embedder — its <code class="docutils literal notranslate"><span class="pre">model_id</span></code>, and more.</p>
+<p><a class="reference internal" href="ef.embedders.html#ef.embedders.Embedder.model_id" title="ef.embedders.Embedder.model_id"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Embedder.model_id</span></code></a> bakes in what
+changes the vector (provider, model, dimensionality), with one exception: a
+<a class="reference internal" href="ef.embedder_wrappers.html#ef.embedder_wrappers.NormalizingEmbedder" title="ef.embedder_wrappers.NormalizingEmbedder"><code class="xref py py-class docutils literal notranslate"><span class="pre">NormalizingEmbedder</span></code></a> keeps the <code class="docutils literal notranslate"><span class="pre">model_id</span></code> of
+the embedder it wraps, though its vectors differ. The identity says so.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ef</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_embedder</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">embedder_identity</span><span class="p">(</span><span class="n">as_embedder</span><span class="p">(</span><span class="k">lambda</span> <span class="n">ts</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="p">),</span> <span class="mi">2</span><span class="p">)),</span> <span class="n">model_id</span><span class="o">=</span><span class="s1">'m@2'</span><span class="p">))</span>
 </span><span id="line-4"><span class="go">'m@2'</span>
+</span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ef</span><span class="w"> </span><span class="kn">import</span> <span class="n">NormalizingEmbedder</span>
+</span><span id="line-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">raw</span> <span class="o">=</span> <span class="n">as_embedder</span><span class="p">(</span><span class="k">lambda</span> <span class="n">ts</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="p">),</span> <span class="mi">2</span><span class="p">)),</span> <span class="n">model_id</span><span class="o">=</span><span class="s1">'m@2'</span><span class="p">)</span>
+</span><span id="line-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">embedder_identity</span><span class="p">(</span><span class="n">NormalizingEmbedder</span><span class="p">(</span><span class="n">raw</span><span class="p">))</span>
+</span><span id="line-8"><span class="go">'m@2+normalized'</span>
 </span></code></pre></div>
 </div>
 <dl class="field-list simple">
@@ -333,12 +337,19 @@ spec, re-register the callable each process.</p></li>
 must return the <em>same</em> identity; any difference that changes the segments
 (chunk size, overlap, separators, tokenizer) must change it. Resolution
 order:</p>
-<ol class="arabic simple">
+<ol class="arabic">
 <li><p>an explicit <code class="docutils literal notranslate"><span class="pre">segmenter_id</span></code> attribute, if the segmenter advertises one;</p></li>
 <li><p>a <a class="reference internal" href="ef.segmenters.html#ef.segmenters.RecursiveCharacterSegmenter" title="ef.segmenters.RecursiveCharacterSegmenter"><code class="xref py py-class docutils literal notranslate"><span class="pre">RecursiveCharacterSegmenter</span></code></a> — identified by its
 config-bearing attributes (<code class="docutils literal notranslate"><span class="pre">chunk_size</span></code> / <code class="docutils literal notranslate"><span class="pre">chunk_overlap</span></code> /
 <code class="docutils literal notranslate"><span class="pre">separators</span></code> / <code class="docutils literal notranslate"><span class="pre">tokenizer</span></code>);</p></li>
-<li><p>a <a class="reference internal" href="ef.segmenters.html#ef.segmenters.FunctionSegmenter" title="ef.segmenters.FunctionSegmenter"><code class="xref py py-class docutils literal notranslate"><span class="pre">FunctionSegmenter</span></code></a> — by its wrapped callable;</p></li>
+<li><p>a <a class="reference internal" href="ef.segmenters.html#ef.segmenters.FunctionSegmenter" title="ef.segmenters.FunctionSegmenter"><code class="xref py py-class docutils literal notranslate"><span class="pre">FunctionSegmenter</span></code></a> — by its wrapped callable and
+the settings that are not the defaults;</p></li>
+<li><p>a segmenter made by <a class="reference internal" href="ef.segmenters.html#ef.segmenters.with_overlap" title="ef.segmenters.with_overlap"><code class="xref py py-func docutils literal notranslate"><span class="pre">with_overlap()</span></code></a>,
+<a class="reference internal" href="ef.segmenters.html#ef.segmenters.hierarchical" title="ef.segmenters.hierarchical"><code class="xref py py-func docutils literal notranslate"><span class="pre">hierarchical()</span></code></a> or <a class="reference internal" href="ef.segmenters.html#ef.segmenters.materialise" title="ef.segmenters.materialise"><code class="xref py py-func docutils literal notranslate"><span class="pre">materialise()</span></code></a> —</p>
+<blockquote>
+<div><p>by its settings and the identity of every segmenter it wraps;</p>
+</div></blockquote>
+</li>
 <li><p>otherwise the segmenter’s own <code class="docutils literal notranslate"><span class="pre">__qualname__</span></code> / <code class="docutils literal notranslate"><span class="pre">__name__</span></code> / type name.</p></li>
 </ol>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ef</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_segmenter</span>
@@ -381,7 +392,7 @@ config-bearing attributes (<code class="docutils literal notranslate"><span clas
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=904119ea"></script>
+<script src="../_static/documentation_options.js?v=73657eb8"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

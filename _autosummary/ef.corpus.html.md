@@ -65,7 +65,7 @@ Example — detect changes as they are written:
 | [`CorpusDiff`](#ef.corpus.CorpusDiff)([added, modified, deleted, unchanged]) | The result of comparing a corpus's content against known content hashes. |
 | [`ChangeDetectingCorpus`](#ef.corpus.ChangeDetectingCorpus)([corpus, on_change, ...])   | A corpus wrapper that content-hashes values and reports what changed.    |
 
-### *class* ef.corpus.ChangeDetectingCorpus(corpus=None, , on_change=None, hashes=None, content_keys=None, fingerprint=None)
+### *class* ef.corpus.ChangeDetectingCorpus(corpus=None, `*`, on_change=None, hashes=None, content_keys=None, fingerprint=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)
 
@@ -234,7 +234,7 @@ A source document. Either plain `text`, or a `Mapping` carrying a
 `text` key alongside metadata — the same shape a
 [`Segmenter`](ef.segmenters.html.md#ef.segmenters.Segmenter) accepts as input.
 
-### ef.corpus.as_corpus(x=None, , \*\*kwargs)
+### ef.corpus.as_corpus(x=None, `/`, \*\*kwargs)
 
 Normalize `x` into a corpus (`MutableMapping[source_id, Source]`).
 
@@ -270,7 +270,7 @@ directory branch only) and ignored otherwise.
 1
 ```
 
-### ef.corpus.content_hash(source, , content_keys=None)
+### ef.corpus.content_hash(source, `*`, content_keys=None)
 
 Content hash of a source document — `sha256` of its normalized content.
 

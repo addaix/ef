@@ -134,7 +134,7 @@ the corpus key of the source document, if recorded.
 ('hi', 0.9, 'doc-1')
 ```
 
-### *class* ef.source_manager.SearchableCorpus(collection, embedder, , config=None)
+### *class* ef.source_manager.SearchableCorpus(collection, embedder, `*`, config=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -155,7 +155,7 @@ multi-config live on [`SourceManager`](#ef.source_manager.SourceManager).
 >>> # built for you by ingest(); see the module docstring for a full example.
 ```
 
-#### retrieve(query, , limit=10, filter=None)
+#### retrieve(query, `*`, limit=10, filter=None)
 
 Retrieve ranked [`Segment`](ef.segments.html.md#ef.segments.Segment)s — the RAG-plug-in surface.
 
@@ -174,7 +174,7 @@ See [`hits_to_segments()`](#ef.source_manager.hits_to_segments) for how the scor
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](ef.segments.html.md#ef.segments.Segment)]
 
-#### search(query, , limit=10, filter=None)
+#### search(query, `*`, limit=10, filter=None)
 
 Search the indexed corpus — return up to `limit` ranked [`SearchHit`](#ef.source_manager.SearchHit)s.
 
@@ -185,7 +185,7 @@ computed query vector. `filter` is a `vd` metadata filter
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`SearchHit`](#ef.source_manager.SearchHit)]
 
-### *class* ef.source_manager.SourceManager(corpus=None, , segmenter=None, embedder=None, store=None, cache=None, auto_refresh=False, embedder_api_key=None)
+### *class* ef.source_manager.SourceManager(corpus=None, `*`, segmenter=None, embedder=None, store=None, cache=None, auto_refresh=False, embedder_api_key=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -290,7 +290,7 @@ content hashes the artifact ultimately derives from.
 * **Return type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### materialize(config=None, , sources=None)
+#### materialize(config=None, `*`, sources=None)
 
 Index the corpus through one config (or all) — corpus → segment → embed → `vd`.
 
@@ -338,7 +338,7 @@ was emptied and rebuilt.
 * **Returns:**
   a [`RefreshReport`](ef.refresh.html.md#ef.refresh.RefreshReport).
 
-#### refresh(config=None, , sources=None, mode='full')
+#### refresh(config=None, `*`, sources=None, mode='full')
 
 Re-sync one config’s `vd` index with the current corpus.
 
@@ -379,7 +379,7 @@ edits without any change-detection wrapper.
 False
 ```
 
-#### register_config(name='default', , segmenter=None, embedder=None, embedder_api_key=None)
+#### register_config(name='default', `*`, segmenter=None, embedder=None, embedder_api_key=None)
 
 Register a named segmenter+embedder pipeline; return its [`ConfigId`](ef.config.html.md#ef.config.ConfigId).
 
@@ -414,7 +414,7 @@ to the same [`PipelineSpec`](ef.config.html.md#ef.config.PipelineSpec) share one
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### retrieve(query, , config=None, limit=10, filter=None)
+#### retrieve(query, `*`, config=None, limit=10, filter=None)
 
 Retrieve ranked [`Segment`](ef.segments.html.md#ef.segments.Segment)s — the RAG-plug-in surface.
 
@@ -447,7 +447,7 @@ corpus pass) over `scan` (one collection pass per changed source).
 * **Return type:**
   [`CorpusDiff`](ef.corpus.html.md#ef.corpus.CorpusDiff)
 
-#### search(query, , config=None, limit=10, filter=None)
+#### search(query, `*`, config=None, limit=10, filter=None)
 
 Search one config’s index — return up to `limit` ranked [`SearchHit`](#ef.source_manager.SearchHit)s.
 
@@ -497,7 +497,7 @@ False
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](ef.segments.html.md#ef.segments.Segment)]
 
-### ef.source_manager.ingest(sources, , segmenter=None, embedder=None, store=None, cache=None)
+### ef.source_manager.ingest(sources, `*`, segmenter=None, embedder=None, store=None, cache=None)
 
 Index `sources` and return a ready-to-search [`SearchableCorpus`](#ef.source_manager.SearchableCorpus) — one call.
 

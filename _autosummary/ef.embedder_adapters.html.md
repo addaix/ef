@@ -85,7 +85,7 @@ Extra `**kwargs` are forwarded to the chosen factory.
 'FunctionEmbedder'
 ```
 
-### ef.embedder_adapters.cohere_embedder(model='embed-v4.0', , dim=None, api_key=None, batch_size=96, timeout=60.0)
+### ef.embedder_adapters.cohere_embedder(model='embed-v4.0', `*`, dim=None, api_key=None, batch_size=96, timeout=60.0)
 
 Build a Cohere-embeddings [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -107,7 +107,7 @@ defaults to the document role when none is given.
 * **Returns:**
   An [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder) over the Cohere API.
 
-### ef.embedder_adapters.gemini_embedder(model='gemini-embedding-001', , dim=None, api_key=None, batch_size=100, timeout=60.0)
+### ef.embedder_adapters.gemini_embedder(model='gemini-embedding-001', `*`, dim=None, api_key=None, batch_size=100, timeout=60.0)
 
 Build a Google Gemini [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -153,7 +153,7 @@ service, override `payload_builder` and/or `response_parser`.
 
 Uses only the stdlib — no extra dependency.
 
-### ef.embedder_adapters.openai_embedder(model='text-embedding-3-small', , dim=None, api_key=None, client=None, batch_size=2048, poll_interval=30.0)
+### ef.embedder_adapters.openai_embedder(model='text-embedding-3-small', `*`, dim=None, api_key=None, client=None, batch_size=2048, poll_interval=30.0)
 
 Build an OpenAI-embeddings [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -173,7 +173,7 @@ Build an OpenAI-embeddings [`Embedder`](ef.embedders.html.md#ef.embedders.Embedd
 
 Requires the `openai` package (`pip install 'ef[openai]'`).
 
-### ef.embedder_adapters.sentence_transformers_embedder(model_name='all-MiniLM-L6-v2', , device=None, normalize=False, batch_size=128, model_path=None, query_prompt=None, document_prompt=None, prompt_names=None, dtype=None, \*\*st_kwargs)
+### ef.embedder_adapters.sentence_transformers_embedder(model_name='all-MiniLM-L6-v2', `*`, device=None, normalize=False, batch_size=128, model_path=None, query_prompt=None, document_prompt=None, prompt_names=None, dtype=None, \*\*st_kwargs)
 
 Build a local sentence-transformers [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 
@@ -222,7 +222,7 @@ sentence-transformers >= 2.4.
 
 Requires `sentence-transformers` (`pip install 'ef[sentence-transformers]'`).
 
-### ef.embedder_adapters.voyage_embedder(model='voyage-3.5', , dim=None, api_key=None, batch_size=1000, timeout=60.0)
+### ef.embedder_adapters.voyage_embedder(model='voyage-3.5', `*`, dim=None, api_key=None, batch_size=1000, timeout=60.0)
 
 Build a Voyage AI [`Embedder`](ef.embedders.html.md#ef.embedders.Embedder).
 

@@ -118,7 +118,7 @@ Rank documents by the best cosine of any of their segments to the query.
 ['fruit']
 ```
 
-### ef.ablation.instruction_arms(base, tuned=None, , instruction='Instruct: Given a topic, retrieve software packages whose main purpose is that topic, not packages that only mention related words\\nQuery:', base_instruction=None)
+### ef.ablation.instruction_arms(base, tuned=None, `*`, instruction='Instruct: Given a topic, retrieve software packages whose main purpose is that topic, not packages that only mention related words\\nQuery:', base_instruction=None)
 
 The four arms of the instruction experiment (A, B, C, C’).
 
@@ -147,7 +147,7 @@ specs; without `tuned` only A and B are built.
 ['A', 'B', 'C', "C'"]
 ```
 
-### ef.ablation.instruction_verdict(metrics, , k=20, fp_cut=0.5, control_tolerance=0.02, control_metrics=('ndcg', 'recall', 'fp_rate'))
+### ef.ablation.instruction_verdict(metrics, `*`, k=20, fp_cut=0.5, control_tolerance=0.02, control_metrics=('ndcg', 'recall', 'fp_rate'))
 
 Check ef#34’s success line from `{arm: {"fp_rate@20": ..., ...}}`.
 
@@ -177,7 +177,7 @@ Accepts `BenchmarkReport.rows` turned into a mapping, e.g.
 (True, 0.75, True)
 ```
 
-### ef.ablation.read_graded_cases(cases_path, named_sets_path=None, , grades={'core': 2.0, 'strong': 1.0}, probes=None)
+### ef.ablation.read_graded_cases(cases_path, named_sets_path=None, `*`, grades={'core': 2.0, 'strong': 1.0}, probes=None)
 
 Load an `ir.eval`-style graded case file (and named sets) as a benchmark.
 
@@ -195,7 +195,7 @@ theme is in `grades`. A theme with no such case is left out.
 * **Return type:**
   [`GradedBenchmark`](#ef.ablation.GradedBenchmark)
 
-### ef.ablation.run_arms(corpus, arms, benchmark, , k_values=(10, 20), segmenter=None, doc_vectors=None)
+### ef.ablation.run_arms(corpus, arms, benchmark, `*`, k_values=(10, 20), segmenter=None, doc_vectors=None)
 
 Score every arm on the same segmented corpus; one row per arm.
 
@@ -223,7 +223,7 @@ Score every arm on the same segmented corpus; one row per arm.
 ('A', 1.0)
 ```
 
-### ef.ablation.segment_corpus(corpus, , segmenter=None)
+### ef.ablation.segment_corpus(corpus, `*`, segmenter=None)
 
 `{doc_id: [segment text, ...]}`: strings are segmented, sequences kept.
 

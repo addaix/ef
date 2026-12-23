@@ -49,7 +49,7 @@ Example — cache an embedder so repeats are free:
 | [`NormalizingEmbedder`](#ef.embedder_wrappers.NormalizingEmbedder)(inner)                          | L2-normalize an inner embedder's output.                                                                |
 | [`InstructionEmbedder`](#ef.embedder_wrappers.InstructionEmbedder)(inner, \*[, ...])               | Prepend a per-`input_type` instruction before delegating to `inner`.                                    |
 
-### *class* ef.embedder_wrappers.CachedEmbedder(inner, store, , cache_queries=False)
+### *class* ef.embedder_wrappers.CachedEmbedder(inner, store, `*`, cache_queries=False)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -86,7 +86,7 @@ Returns True when the argument x is true, False otherwise.
 The builtins True and False are the only two instances of the class bool.
 The class bool is a subclass of the class int, and cannot be subclassed.
 
-### *class* ef.embedder_wrappers.InstructionEmbedder(inner, , query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
+### *class* ef.embedder_wrappers.InstructionEmbedder(inner, `*`, query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -147,7 +147,7 @@ Metadata:
 True
 ```
 
-#### embed_batch(texts, , input_type=None, \*\*backend)
+#### embed_batch(texts, `*`, input_type=None, \*\*backend)
 
 Prefix, then use the inner embedder’s own (possibly async) batch API.
 
@@ -167,7 +167,7 @@ Returns True when the argument x is true, False otherwise.
 The builtins True and False are the only two instances of the class bool.
 The class bool is a subclass of the class int, and cannot be subclassed.
 
-### *class* ef.embedder_wrappers.MultiEmbedder(routes, predicate, , default=None)
+### *class* ef.embedder_wrappers.MultiEmbedder(routes, predicate, `*`, default=None)
 
 Bases: [`BaseEmbedder`](ef.embedders.html.md#ef.embedders.BaseEmbedder)
 
@@ -268,7 +268,8 @@ Heuristic: retry transient failures (429, 5xx, connection/timeout).
 
 Per-request 400-class errors are *not* retried — the same request would fail
 identically. Recognizes the `status_code`/`status` attribute carried by
-most HTTP-client SDK exceptions (incl. the OpenAI SDK).
+most HTTP-client SDK exceptions (incl. the OpenAI SDK) and by the
+[`EmbedderError`](ef.embedders.html.md#ef.embedders.EmbedderError) of `ef`’s own REST adapters.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)

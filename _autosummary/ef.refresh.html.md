@@ -152,7 +152,7 @@ needed. A document already gone is silently tolerated (idempotent).
 ['s2#0']
 ```
 
-### ef.refresh.plan_refresh(report, , mode='full', scope=None)
+### ef.refresh.plan_refresh(report, `*`, mode='full', scope=None)
 
 Turn a [`StalenessReport`](ef.diagnostics.html.md#ef.diagnostics.StalenessReport) into a [`RefreshPlan`](#ef.refresh.RefreshPlan).
 

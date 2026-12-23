@@ -50,7 +50,7 @@ True
 
 | [`segmenter_identity`](#ef.ops.segmenter_identity)(segmenter)   | A stable identity string for a segmenter — the content-addressing key.                                                          |
 |----------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| [`embedder_identity`](#ef.ops.embedder_identity)(embedder)     | The content-addressing identity of an embedder — its `model_id`.                                                                |
+| [`embedder_identity`](#ef.ops.embedder_identity)(embedder)     | The content-addressing identity of an embedder — its `model_id`, and more.                                                      |
 | [`make_segment_op`](#ef.ops.make_segment_op)(segmenter)      | Build the **segment** op — a leaf source → its list of `Segment`s.                                                              |
 | [`make_embed_op`](#ef.ops.make_embed_op)(embedder)         | Build the **embed** op — a list of `Segment`s → an `(n, dim)` array.                                                            |
 | [`segment_step`](#ef.ops.segment_step)(segmenter)         | A segmenter → its [`TransformSpec`](ef.config.html.md#ef.config.TransformSpec) and bound op callable. |
@@ -65,8 +65,8 @@ see [`SEGMENT_OP_VERSION`](#ef.ops.SEGMENT_OP_VERSION). (This is the *wrapper* v
 ### ef.ops.SEGMENT_OP_VERSION *= '1'*
 
 Version of the [`make_segment_op()`](#ef.ops.make_segment_op) wrapper. It participates in every
-downstream [`artifact_id()`](ef.artifact_graph.html.md#ef.artifact_graph.artifact_id), so \*\*bump it on any
-behavior change\*\* to how a segment artifact is produced — the graph trusts
+downstream [`artifact_id()`](ef.artifact_graph.html.md#ef.artifact_graph.artifact_id), so **bump it on any
+behavior change** to how a segment artifact is produced — the graph trusts
 the version and cannot inspect the code (a silent change serves stale cache).
 
 ### ef.ops.embed_step(embedder)
@@ -90,18 +90,22 @@ vector — and `params` carries the defaults-filled `input_type`.
 
 ### ef.ops.embedder_identity(embedder)
 
-The content-addressing identity of an embedder — its `model_id`.
+The content-addressing identity of an embedder — its `model_id`, and more.
 
-[`Embedder.model_id`](ef.embedders.html.md#ef.embedders.Embedder.model_id) already bakes in
-everything that changes the vector (provider, model, dimensionality), so it
-*is* the identity — this function just names that fact for symmetry with
-[`segmenter_identity()`](#ef.ops.segmenter_identity).
+[`Embedder.model_id`](ef.embedders.html.md#ef.embedders.Embedder.model_id) bakes in what
+changes the vector (provider, model, dimensionality), with one exception: a
+[`NormalizingEmbedder`](ef.embedder_wrappers.html.md#ef.embedder_wrappers.NormalizingEmbedder) keeps the `model_id` of
+the embedder it wraps, though its vectors differ. The identity says so.
 
 ```pycon
 >>> from ef import as_embedder
 >>> import numpy as np
 >>> embedder_identity(as_embedder(lambda ts: np.ones((len(ts), 2)), model_id='m@2'))
 'm@2'
+>>> from ef import NormalizingEmbedder
+>>> raw = as_embedder(lambda ts: np.ones((len(ts), 2)), model_id='m@2')
+>>> embedder_identity(NormalizingEmbedder(raw))
+'m@2+normalized'
 ```
 
 * **Return type:**
@@ -182,8 +186,12 @@ order:
 2. a [`RecursiveCharacterSegmenter`](ef.segmenters.html.md#ef.segmenters.RecursiveCharacterSegmenter) — identified by its
    config-bearing attributes (`chunk_size` / `chunk_overlap` /
    `separators` / `tokenizer`);
-3. a [`FunctionSegmenter`](ef.segmenters.html.md#ef.segmenters.FunctionSegmenter) — by its wrapped callable;
-4. otherwise the segmenter’s own `__qualname__` / `__name__` / type name.
+3. a [`FunctionSegmenter`](ef.segmenters.html.md#ef.segmenters.FunctionSegmenter) — by its wrapped callable and
+   the settings that are not the defaults;
+4. a segmenter made by [`with_overlap()`](ef.segmenters.html.md#ef.segmenters.with_overlap),
+   [`hierarchical()`](ef.segmenters.html.md#ef.segmenters.hierarchical) or [`materialise()`](ef.segmenters.html.md#ef.segmenters.materialise) —
+   > by its settings and the identity of every segmenter it wraps;
+5. otherwise the segmenter’s own `__qualname__` / `__name__` / type name.
 
 ```pycon
 >>> from ef import as_segmenter

@@ -148,7 +148,7 @@ The `id` is always present on the result (derived if absent).
 0
 ```
 
-### ef.segments.make_segment(text, , id=None, parent_id=None, start=None, end=None, index=None, tokens=None, metadata=None)
+### ef.segments.make_segment(text, `*`, id=None, parent_id=None, start=None, end=None, index=None, tokens=None, metadata=None)
 
 Build a [`Segment`](#ef.segments.Segment), deriving a content-based `id` if none given.
 

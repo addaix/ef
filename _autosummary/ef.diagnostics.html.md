@@ -5,9 +5,9 @@ Staleness diagnostics — has an indexed corpus drifted from its source?
 Phase 5 wired `corpus → segment → embed → vd` and recorded provenance on
 every `vd` document: `source_id`, `source_hash` and `config_hash` ride
 in the document metadata (see `ef.source_manager._RESERVED_METADATA_KEYS`).
-This module reads that provenance back and answers a single question — \*is the
-index still a faithful picture of the corpus?\* — by computing the \*\*four
-staleness conditions\*\* (`ef_use_cases.md` §C):
+This module reads that provenance back and answers a single question — *is the
+index still a faithful picture of the corpus?* — by computing the **four
+staleness conditions** (`ef_use_cases.md` §C):
 
 The detection is a set comparison, exactly as the design intends — the
 `vd` collection is the single source of truth for *what is indexed*, the

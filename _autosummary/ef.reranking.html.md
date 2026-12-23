@@ -57,8 +57,8 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 A callable that re-scores `(query, segments)` — higher means more relevant.
 
 The structural contract a reranker satisfies: given the query and a list of
-candidate [`Segment`](ef.segments.html.md#ef.segments.Segment)s, return \*\*one score per
-segment\*\*, in the same order. [`rerank()`](#ef.reranking.rerank) sorts by these scores. It is a
+candidate [`Segment`](ef.segments.html.md#ef.segments.Segment)s, return **one score per
+segment**, in the same order. [`rerank()`](#ef.reranking.rerank) sorts by these scores. It is a
 `@runtime_checkable Protocol`, not a base class — a plain function of the
 right shape already *is* a [`Reranker`](#ef.reranking.Reranker).
 
@@ -69,7 +69,7 @@ right shape already *is* a [`Reranker`](#ef.reranking.Reranker).
 True
 ```
 
-### ef.reranking.cross_encoder_reranker(model_name='cross-encoder/ms-marco-MiniLM-L-6-v2', , device=None, batch_size=32, \*\*predict_kwargs)
+### ef.reranking.cross_encoder_reranker(model_name='cross-encoder/ms-marco-MiniLM-L-6-v2', `*`, device=None, batch_size=32, \*\*predict_kwargs)
 
 Build a [`Reranker`](#ef.reranking.Reranker) backed by a sentence-transformers `CrossEncoder`.
 
@@ -101,7 +101,7 @@ segments = retrieve("a query", limit=5)
 * **Raises:**
   [**ImportError**](https://docs.python.org/3/builtins/exceptions.html#ImportError) – if the optional `sentence-transformers` package is absent.
 
-### ef.reranking.rerank(query, segments, reranker, , limit=None)
+### ef.reranking.rerank(query, segments, reranker, `*`, limit=None)
 
 Re-score `segments` against `query` with `reranker` and re-order them.
 
@@ -133,7 +133,7 @@ by descending score (ties keep their incoming order), optionally trimmed to
 3.0
 ```
 
-### ef.reranking.with_reranker(retriever, reranker, , fetch_k=50)
+### ef.reranking.with_reranker(retriever, reranker, `*`, fetch_k=50)
 
 Decorate a retrieve-style callable with a two-stage reranking pass.
 

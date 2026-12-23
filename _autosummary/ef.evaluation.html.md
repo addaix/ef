@@ -225,7 +225,7 @@ optionally caps the ranking.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.evaluation.benchmark_embedders(corpus_sources, embedders, qrels, queries, , distractors=None, hard_positives=None, k_values=(10, 20), segmenter=None, limit=None)
+### ef.evaluation.benchmark_embedders(corpus_sources, embedders, qrels, queries, `*`, distractors=None, hard_positives=None, k_values=(10, 20), segmenter=None, limit=None)
 
 Re-index the same corpus under each embedder and tabulate the metrics.
 
@@ -299,7 +299,7 @@ linear-gain DCG that BEIR / `pytrec_eval` use.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.evaluation.evaluate_rag(samples, , metrics=('exact_match', 'token_f1', 'context_recall', 'context_precision', 'non_empty_rate'))
+### ef.evaluation.evaluate_rag(samples, `*`, metrics=('exact_match', 'token_f1', 'context_recall', 'context_precision', 'non_empty_rate'))
 
 Score RAG samples with deterministic, reference-based lexical metrics.
 
@@ -342,7 +342,7 @@ same samples to [`as_ragas_dataset()`](#ef.evaluation.as_ragas_dataset) and run 
 0.5
 ```
 
-### ef.evaluation.evaluate_retrieval(retriever, qrels, queries, , k_values=(1, 5, 10, 100), metrics=('ndcg', 'recall', 'precision', 'mrr', 'map'), limit=None, distractors=None, hard_positives=None)
+### ef.evaluation.evaluate_retrieval(retriever, qrels, queries, `*`, k_values=(1, 5, 10, 100), metrics=('ndcg', 'recall', 'precision', 'mrr', 'map'), limit=None, distractors=None, hard_positives=None)
 
 Score a retriever against a BEIR-shaped evaluation set.
 
@@ -473,7 +473,7 @@ Fraction of the top `k` results that are relevant.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### ef.evaluation.read_beir(directory, , qrels=None)
+### ef.evaluation.read_beir(directory, `*`, qrels=None)
 
 Load a BEIR-format dataset from disk into the in-memory evaluation triple.
 

@@ -101,7 +101,7 @@ Example — a two-step graph, a source “change”, a recompute:
 | [`ProducerSpec`](#ef.artifact_graph.ProducerSpec)(op, op_version[, inputs, params])    | A declarative recipe for one produced artifact — the graph's node type.                                                                                                                                                                                                                                                           |
 | [`ArtifactGraph`](#ef.artifact_graph.ArtifactGraph)(\*[, store, producers, edges, ops]) | A content-addressed producer graph — the corpus-indexing & refresh core.                                                                                                                                                                                                                                                          |
 
-### *class* ef.artifact_graph.ArtifactGraph(, store=None, producers=None, edges=None, ops=None)
+### *class* ef.artifact_graph.ArtifactGraph(`*`, store=None, producers=None, edges=None, ops=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -409,8 +409,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A declarative recipe for one produced artifact — the graph’s node type.
 
-A [`ProducerSpec`](#ef.artifact_graph.ProducerSpec) says: *this artifact is produced by op* `op` \*at
-version\* `op_version`, *applied to the artifacts* `inputs`  *(passed
+A [`ProducerSpec`](#ef.artifact_graph.ProducerSpec) says: *this artifact is produced by op* `op` *at
+version* `op_version`, *applied to the artifacts* `inputs`  *(passed
 positionally), with the keyword parameters* `params`. It does **not**
 hold the producer callable — only the string `op` key — so a spec is
 fully serializable ([`as_dict()`](#ef.artifact_graph.ProducerSpec.as_dict) / [`from_dict()`](#ef.artifact_graph.ProducerSpec.from_dict)) and the graph’s

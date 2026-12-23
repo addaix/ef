@@ -80,7 +80,7 @@ Keys:
   <br/>
   > was called with `label=True`.
 
-### ef.exploration.cluster(data, , method='kmeans', n_clusters=8, min_cluster_size=5, embedder=None, normalize=True, random_state=42)
+### ef.exploration.cluster(data, `*`, method='kmeans', n_clusters=8, min_cluster_size=5, embedder=None, normalize=True, random_state=42)
 
 Cluster a corpus’s embeddings (use cases §G2).
 
@@ -115,7 +115,7 @@ density-based clustering (and a noise label `-1`) and needs the
 True
 ```
 
-### ef.exploration.explore(data, , dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, min_cluster_size=5, label=False, context=' ', n_words=4, embedder=None, random_state=42)
+### ef.exploration.explore(data, `*`, dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, min_cluster_size=5, label=False, context=' ', n_words=4, embedder=None, random_state=42)
 
 Project, cluster and (optionally) label a corpus in one call.
 
@@ -172,7 +172,7 @@ True
 {}
 ```
 
-### ef.exploration.label_clusters(segments, labels, , context=' ', n_words=4, n_samples=None, \*\*labeler_kwargs)
+### ef.exploration.label_clusters(segments, labels, `*`, context=' ', n_words=4, n_samples=None, \*\*labeler_kwargs)
 
 Name each cluster with a short LLM-generated title (use cases §G3).
 
@@ -207,13 +207,13 @@ reuses `imbed` (design notes §7).
 >>> # -> {0: 'Neural network training', 1: 'Dataset preprocessing'}
 ```
 
-### ef.exploration.project(data, , dims=2, method='auto', embedder=None, n_neighbors=15, min_dist=0.1, metric='cosine', pca_components=50, random_state=42)
+### ef.exploration.project(data, `*`, dims=2, method='auto', embedder=None, n_neighbors=15, min_dist=0.1, metric='cosine', pca_components=50, random_state=42)
 
 Project a corpus’s embeddings to `dims` coordinates for visualization.
 
 The canonical “show me the shape of the corpus” operation (use cases §G1).
-The default `method='auto'` runs the design-notes §8.4 recipe — \*\*PCA →
-UMAP\*\*, `cosine` metric, seeded: PCA first compresses high-dimensional
+The default `method='auto'` runs the design-notes §8.4 recipe — **PCA →
+UMAP**, `cosine` metric, seeded: PCA first compresses high-dimensional
 embeddings to `pca_components` (cheap denoising), then UMAP lays them out
 in `dims` dimensions.
 

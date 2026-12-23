@@ -87,7 +87,7 @@ A subclass implements `__call__`; in return it gets a default
 backend) and a readable `repr`. Subclassing is purely a convenience;
 satisfying [`Segmenter`](#ef.segmenters.Segmenter) structurally is what matters.
 
-#### batch(docs,)
+#### batch(docs, `/`)
 
 Default: segment each document independently.
 
@@ -106,7 +106,7 @@ pass) also offers `batch`. [`BaseSegmenter`](#ef.segmenters.BaseSegmenter) suppl
 un-optimized — default, so every [`BaseSegmenter`](#ef.segmenters.BaseSegmenter) subclass is already
 a [`BatchedSegmenter`](#ef.segmenters.BatchedSegmenter).
 
-#### batch(docs,)
+#### batch(docs, `/`)
 
 Segment each document in `docs`, yielding one segment-stream each.
 
@@ -222,7 +222,7 @@ a segmenter when an exact count matters.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### ef.segmenters.hierarchical(segmenters,)
+### ef.segmenters.hierarchical(segmenters, `/`)
 
 Compose segmenters into levels — each segments the previous level’s output.
 
@@ -240,7 +240,7 @@ and bare callables are accepted alongside ready-made segmenters.
 * **Return type:**
   [`Segmenter`](#ef.segmenters.Segmenter)
 
-### ef.segmenters.line_segmenter(doc,)
+### ef.segmenters.line_segmenter(doc, `/`)
 
 Segment a document into its non-empty lines.
 

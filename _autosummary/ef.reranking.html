@@ -202,8 +202,8 @@ lazily — the protocol and <a class="reference internal" href="#ef.reranking.re
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Protocol" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>A callable that re-scores <code class="docutils literal notranslate"><span class="pre">(query,</span> <span class="pre">segments)</span></code> — higher means more relevant.</p>
 <p>The structural contract a reranker satisfies: given the query and a list of
-candidate <a class="reference internal" href="ef.segments.html#ef.segments.Segment" title="ef.segments.Segment"><code class="xref py py-class docutils literal notranslate"><span class="pre">Segment</span></code></a>s, return **one score per
-segment**, in the same order. <a class="reference internal" href="#ef.reranking.rerank" title="ef.reranking.rerank"><code class="xref py py-func docutils literal notranslate"><span class="pre">rerank()</span></code></a> sorts by these scores. It is a
+candidate <a class="reference internal" href="ef.segments.html#ef.segments.Segment" title="ef.segments.Segment"><code class="xref py py-class docutils literal notranslate"><span class="pre">Segment</span></code></a>s, return <strong>one score per
+segment</strong>, in the same order. <a class="reference internal" href="#ef.reranking.rerank" title="ef.reranking.rerank"><code class="xref py py-func docutils literal notranslate"><span class="pre">rerank()</span></code></a> sorts by these scores. It is a
 <code class="docutils literal notranslate"><span class="pre">@runtime_checkable</span> <span class="pre">Protocol</span></code>, not a base class — a plain function of the
 right shape already <em>is</em> a <a class="reference internal" href="#ef.reranking.Reranker" title="ef.reranking.Reranker"><code class="xref py py-class docutils literal notranslate"><span class="pre">Reranker</span></code></a>.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">by_length</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">segments</span><span class="p">):</span>
@@ -349,7 +349,7 @@ extra keyword arguments (e.g. <code class="docutils literal notranslate"><span c
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=904119ea"></script>
+<script src="../_static/documentation_options.js?v=73657eb8"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

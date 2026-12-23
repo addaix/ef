@@ -84,7 +84,7 @@ Keys:
   dim: the embedding dimensionality.
   config_id: the content hash of the segmenter+embedder pipeline.
 
-### *class* ef.service.EfService(, default_embedder=None)
+### *class* ef.service.EfService(`*`, default_embedder=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -136,7 +136,7 @@ Return the [`CorpusInfo`](#ef.service.CorpusInfo) of a registered corpus.
 * **Return type:**
   [`CorpusInfo`](#ef.service.CorpusInfo)
 
-#### create_corpus(sources, , embedder=None, segmenter=None, corpus_id=None, embedder_api_key=None)
+#### create_corpus(sources, `*`, embedder=None, segmenter=None, corpus_id=None, embedder_api_key=None)
 
 Index `sources` into a new corpus, register it, return its [`CorpusInfo`](#ef.service.CorpusInfo).
 
@@ -179,7 +179,7 @@ Drop a corpus from the registry, releasing its index.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### explore_corpus(corpus_id, , dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, label=False)
+#### explore_corpus(corpus_id, `*`, dims=2, projection_method='auto', cluster_method='kmeans', n_clusters=8, label=False)
 
 Project & cluster a registered corpus — the corpus-map surface.
 
@@ -210,7 +210,7 @@ Return the [`CorpusInfo`](#ef.service.CorpusInfo) of every registered corpus.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`CorpusInfo`](#ef.service.CorpusInfo)]
 
-#### retrieve(corpus_id, query, , limit=10)
+#### retrieve(corpus_id, query, `*`, limit=10)
 
 Retrieve ranked [`Segment`](ef.segments.html.md#ef.segments.Segment)s — the RAG-plug-in shape.
 
@@ -224,7 +224,7 @@ returns context; it does not synthesize answers.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Segment`](ef.segments.html.md#ef.segments.Segment)]
 
-#### search(corpus_id, query, , limit=10)
+#### search(corpus_id, query, `*`, limit=10)
 
 Search a registered corpus — up to `limit` ranked [`SearchHit`](ef.source_manager.html.md#ef.source_manager.SearchHit)s.
 

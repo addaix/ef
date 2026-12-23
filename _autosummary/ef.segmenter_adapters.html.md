@@ -30,7 +30,7 @@ True
 |--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | [`imbed_segmenter`](#ef.segmenter_adapters.imbed_segmenter)([name]) | Build a [`Segmenter`](ef.segmenters.html.md#ef.segmenters.Segmenter) from `imbed`'s segmenter registry. |
 
-### ef.segmenter_adapters.as_segmenter(x=None, , \*\*kwargs)
+### ef.segmenter_adapters.as_segmenter(x=None, `/`, \*\*kwargs)
 
 Normalize `x` into a [`Segmenter`](ef.segmenters.html.md#ef.segmenters.Segmenter) — the DI seam.
 
@@ -60,7 +60,7 @@ is already a segmenter).
 (256, 32)
 ```
 
-### ef.segmenter_adapters.imbed_segmenter(name='default', , \*\*kwargs)
+### ef.segmenter_adapters.imbed_segmenter(name='default', `/`, \*\*kwargs)
 
 Build a [`Segmenter`](ef.segmenters.html.md#ef.segmenters.Segmenter) from `imbed`’s segmenter registry.
 

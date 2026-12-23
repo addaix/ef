@@ -92,7 +92,7 @@ Subclasses set `model_id` / `dim` / `normalized` /
   override it only for a genuinely async provider Batch API;
 - a readable `repr`.
 
-#### embed_batch(texts, , input_type=None, \*\*backend)
+#### embed_batch(texts, `*`, input_type=None, \*\*backend)
 
 Default: embed synchronously and return a finished handle.
 
@@ -143,8 +143,8 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 Structural type for an embedder: a batch callable plus metadata.
 
 An embedder maps `Iterable[str]` to an `ndarray` of shape `(n, dim)`.
-The four metadata attributes are the single source of truth \*on the object
-itself\* — no global registry, no config singleton.
+The four metadata attributes are the single source of truth *on the object
+itself* — no global registry, no config singleton.
 
 #### model_id
 
@@ -178,7 +178,7 @@ The [`InputType`](#ef.embedders.InputType) values this embedder acts on
 * **Type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'query'`, `'document'`, `'classification'`, `'clustering'`], [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-#### embed_batch(texts, , input_type=None, \*\*backend)
+#### embed_batch(texts, `*`, input_type=None, \*\*backend)
 
 Submit an embed job, returning a [`BatchHandle`](#ef.embedders.BatchHandle).
 
@@ -191,7 +191,9 @@ Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exceptio
 
 Raised for embedder-specific failures (shape mismatch, batch job failure).
 
-### *class* ef.embedders.FunctionEmbedder(func, , model_id=None, dim=None, normalized=False, honored_input_types=(), pass_backend=True)
+`status_code` is the HTTP status when a service answered with one, else `None`.
+
+### *class* ef.embedders.FunctionEmbedder(func, `*`, model_id=None, dim=None, normalized=False, honored_input_types=(), pass_backend=True)
 
 Bases: [`BaseEmbedder`](#ef.embedders.BaseEmbedder)
 
@@ -221,7 +223,7 @@ advertises `honored_input_types=()` accordingly.
 (3, 4)
 ```
 
-### *class* ef.embedders.HashingEmbedder(, dim=512, ngram_range=(1, 2), sublinear_tf=True)
+### *class* ef.embedders.HashingEmbedder(`*`, dim=512, ngram_range=(1, 2), sublinear_tf=True)
 
 Bases: [`BaseEmbedder`](#ef.embedders.BaseEmbedder)
 
@@ -309,7 +311,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### ef.embedders.embed_length_sorted(texts, encode, , batch_size=128)
+### ef.embedders.embed_length_sorted(texts, encode, `*`, batch_size=128)
 
 Encode `texts` in length-sorted batches; return vectors in caller order.
 
