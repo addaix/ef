@@ -22,8 +22,11 @@ import hashlib
 import json
 import re
 import unicodedata
-from collections.abc import Callable, Mapping
+from collections import deque
+from collections.abc import Callable
+from dataclasses import is_dataclass
 from functools import partial
+from types import MappingProxyType, SimpleNamespace
 from typing import Any
 
 __all__ = ["normalize_text", "canonical_json", "sha256_hex"]
@@ -120,8 +123,9 @@ def _callable_identity(fn: Callable[..., Any]) -> str:
 
     A callable without a name is known by its type and a digest of what it holds: the
     function and arguments of a ``functools.partial``, the attributes of a callable
-    object. An attribute that is itself an object (a client, a lock) counts by its
-    ``repr``, or by its type alone when the ``repr`` has a memory address.
+    object, and what these hold in turn. A held object that is no container, dataclass or
+    callable (a client, a lock, a data frame) counts by its ``repr`` or, when that has a
+    memory address, by its type alone.
 
     >>> from functools import partial
     >>> _callable_identity(partial(canonical_json, 3))[:18]
@@ -142,7 +146,7 @@ def _callable_identity(fn: Callable[..., Any]) -> str:
 
 
 def _value_identity(value: Any) -> str:
-    """A string that tells ``value`` from others, the same in every process.
+    """A string that tells ``value`` from others, the same in the next process.
 
     Only a plain value is shown; of anything else, the type and a digest, so what an
     object holds (it may be long, or secret) is not in the string.
@@ -154,58 +158,67 @@ def _value_identity(value: Any) -> str:
     """
     if value is None or isinstance(value, (str, int, float, bool)):
         return canonical_json(value)
-    return f"{_type_name(value)}:{sha256_hex(canonical_json(_described(value)))}"
+    return f"{_type_name(value)}:{_digest(value, {})}"
 
 
 def _type_name(value: Any) -> str:
     return f"{type(value).__module__}.{type(value).__qualname__}"
 
 
-#: How many callable objects deep :func:`_described` looks.
-_MAX_DEPTH = 3
+def _digest(value: Any, seen: dict[int, tuple[Any, str]]) -> str:
+    """The digest of what ``value`` holds; of its type when that cannot be read.
+
+    ``seen`` has the digests by ``id``, with the values so that no ``id`` is used again:
+    each object is read once, and one that holds itself is known there by its type.
+    """
+    if id(value) not in seen:
+        name = _type_name(value)
+        seen[id(value)] = value, name
+        try:
+            held = canonical_json([name, _held(value, lambda x: _digest(x, seen))])
+        except Exception:  # an odd object may refuse any question
+            held = name
+        seen[id(value)] = value, sha256_hex(held.encode("utf-8", "surrogatepass"))
+    return seen[id(value)][1]
 
 
-def _described(value: Any, *, _inside: tuple[int, ...] = (), _depth: int = 0) -> Any:
-    """A JSON value that says what ``value`` holds; its type when that cannot be told."""
+def _held(value: Any, digest: Callable[[Any], str]) -> Any:
+    """What ``value`` holds, as JSON, with the ``digest`` of each part."""
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
-    if id(value) in _inside or _depth > _MAX_DEPTH:
-        return _type_name(value)
-    inner = partial(_described, _inside=(*_inside, id(value)), _depth=_depth)
-    deeper = partial(inner, _depth=_depth + 1)
-    try:
-        if isinstance(value, Mapping):
-            return {canonical_json(inner(k)): inner(v) for k, v in value.items()}
-        if isinstance(value, (list, tuple)):
-            return [inner(x) for x in value]
-        if isinstance(value, (set, frozenset)):
-            return sorted(map(inner, value), key=canonical_json)
-        if isinstance(value, partial):
-            held = (value.func, value.args, value.keywords)
-            return ["partial", *map(deeper, held)]
-        if isinstance(getattr(value, "__qualname__", None), str):
-            return f"{getattr(value, '__module__', '?')}.{value.__qualname__}"
-        if hasattr(value, "tobytes"):  # an array: its repr leaves out most values
-            if getattr(value.dtype, "hasobject", False):  # its bytes are addresses
-                return [str(value.dtype), str(value.shape), inner(value.tolist())]
-            return [str(value.dtype), str(value.shape), sha256_hex(value.tobytes())]
-        if not _HAS_ADDRESS.search(repr(value)):
-            return [_type_name(value), repr(value)]
-        if callable(value):
-            return [_type_name(value), deeper(_attributes(value))]
-    except Exception:  # an odd object: any of the above may be refused
-        pass
-    return _type_name(value)
-
-
-_HAS_ADDRESS = re.compile(r"\b0x[0-9a-fA-F]+")
+    if isinstance(value, (dict, MappingProxyType)):
+        return sorted([digest(k), digest(v)] for k, v in value.items())
+    if isinstance(value, (list, tuple, deque)):
+        return [digest(x) for x in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted(digest(x) for x in value)
+    if isinstance(value, partial):
+        return [digest(x) for x in (value.func, value.args, value.keywords)]
+    if isinstance(value, re.Pattern):  # its repr is cut
+        return [digest(value.pattern), value.flags]
+    if isinstance(getattr(value, "__qualname__", None), str):
+        return f"{value.__module__}.{value.__qualname__}"
+    if hasattr(type(value), "tobytes"):  # an array: its repr is cut
+        dtype, shape = getattr(value, "dtype", None), getattr(value, "shape", None)
+        has_objects = getattr(dtype, "hasobject", False)  # its bytes are addresses
+        content = value.tolist() if has_objects else value.tobytes().hex()
+        return [str(dtype), str(shape), digest(content)]
+    if callable(value) or is_dataclass(value) or isinstance(value, SimpleNamespace):
+        if attributes := _attributes(value):
+            return digest(attributes)
+    text = repr(value)
+    addresses = (" at 0x", hex(id(value)), str(id(value)))
+    return None if any(address in text for address in addresses) else text
 
 
 def _attributes(value: Any) -> dict[str, Any]:
     """What an object holds, in its ``__dict__`` and in its ``__slots__``."""
-    slots: list[str] = []
+    held = {}
     for cls in type(value).__mro__:
         names = vars(cls).get("__slots__", ())
-        slots += [names] if isinstance(names, str) else names
-    held = {name: getattr(value, name) for name in slots if hasattr(value, name)}
+        for name in [names] if isinstance(names, str) else names:
+            if name.startswith("__") and not name.endswith("__"):  # a private name
+                name = f"_{cls.__name__.lstrip('_')}{name}"
+            if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                held[name] = getattr(value, name)
     return {**held, **getattr(value, "__dict__", {})}

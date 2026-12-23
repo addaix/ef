@@ -13,7 +13,9 @@ overlapping chunks (the default), a wrapped segmenter, a token counter
 without a `tokenizer` name, a `FunctionSegmenter` with non-default settings or over a
 callable without a name, a `NormalizingEmbedder` or a `MultiEmbedder`: `diagnose` reports
 them as misconfigured, and `refresh` or `rebuild` brings them up to date. Call one of
-these on a persistent index: `materialize` alone adds the new segments beside the old ones.
+these on a persistent index: `materialize` alone adds the new segments beside the old ones. An
+object that such a callable holds, other than a container, a dataclass or a callable, is
+known by its `repr`, or by its type when the `repr` has a memory address.
 
 - The identity of a segmenter made by `with_overlap`, `hierarchical` or `materialise`, and of a normalizing or routing embedder, includes its settings and what it wraps; a token counter given without a `tokenizer` name counts too. A lambda, a closure or a bound method is still known by its name only
 - The overlap between two chunks is never larger than `chunk_overlap`; it is empty when the last piece alone is larger, and shorter when the next piece would make the chunk larger than `chunk_size`

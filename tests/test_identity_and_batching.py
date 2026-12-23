@@ -2,14 +2,23 @@
 batched embedding. Offline: toy embedders, ``vd``'s memory backend, a local HTTP server.
 """
 
+import os
 import re
 import ssl
+import subprocess
+import sys
 import threading
 import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from array import array
+from collections import UserDict
+from dataclasses import dataclass, field
 from functools import partial
+from pathlib import Path
 from threading import Lock
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
@@ -487,6 +496,34 @@ class _Slotted:
         return text.split()
 
 
+class _Private:
+    __slots__ = ("__size",)
+
+    def __init__(self, size):
+        self.__size = size
+
+    def __call__(self, text):
+        return text.split()
+
+
+@dataclass
+class _Quiet:
+    """Its ``repr`` does not say what it holds."""
+
+    size: int = field(repr=False)
+
+    def __call__(self, text):
+        return text.split()
+
+
+@dataclass
+class _Stops:
+    words: frozenset
+
+    def __call__(self, text):
+        return [w for w in text.split() if w not in self.words]
+
+
 class _Holder:
     """A callable object that holds whatever it is given."""
 
@@ -516,13 +553,20 @@ def _identity(function):
         (_Slotted(3), _Slotted(9)),
         (_Holder({1: "a", "1": "b"}), _Holder({1: "c", "1": "b"})),
         (_Holder(_Every(3)), _Holder(_Every(9))),
+        (_Private(3), _Private(9)),
+        (_Quiet(3), _Quiet(9)),
+        (_Holder(SimpleNamespace(mask="0xff")), _Holder(SimpleNamespace(mask="0x0f"))),
+        (_Holder(array("i", [1])), _Holder(array("i", [2]))),
+        (_Holder(re.compile("a" * 300)), _Holder(re.compile("a" * 299 + "b"))),
+        (_Holder(np.array(["a", None])), _Holder(np.array(["b", None]))),
+        (_Holder(_Holder(_Holder(_Every(3)))), _Holder(_Holder(_Holder(_Every(9))))),
     ],
 )
 def test_callable_objects_differ_by_what_they_hold(one, other):
     assert _identity(one) != _identity(other)
 
 
-@pytest.mark.parametrize("held", [Lock, _Refuses, object, lambda: [_Refuses(), Lock()]])
+@pytest.mark.parametrize("held", [Lock, _Refuses, object, MagicMock, lambda: [_Refuses(), Lock(), "\udc80"]])
 def test_an_object_that_says_nothing_counts_by_its_type(held):
     assert _identity(_Holder(held())) == _identity(_Holder(held()))
 
@@ -530,6 +574,48 @@ def test_an_object_that_says_nothing_counts_by_its_type(held):
 def test_what_a_callable_holds_is_not_written_out():
     identity = _identity(_Holder(["a password", *range(20_000)]))
     assert "password" not in identity and len(identity) < 300
+
+
+def test_a_held_mapping_is_not_read_through():
+    class Store(UserDict):
+        def __iter__(self):
+            raise AssertionError("read")
+
+    assert "Holder" in _identity(_Holder(Store()))
+
+
+def test_a_list_that_holds_another_twice_is_read_once():
+    nested = []
+    for _ in range(60):
+        nested = [nested, nested]
+    assert len(_identity(_Holder(nested))) < 300
+
+
+def test_identities_are_the_same_in_the_next_process():
+    code = """if True:
+        from collections import deque
+        from functools import partial
+        from types import SimpleNamespace
+        import numpy as np
+        from test_identity_and_batching import _Holder, _Stops, _identity
+        words = frozenset("the of and to a in".split())
+        held = [_Stops(words), SimpleNamespace(w=words), deque([words]), {words: words}]
+        held += [np.array([None, words], dtype=object), object(), partial(len, words)]
+        print(*map(_identity, map(_Holder, held)), _identity(_Stops(words)))
+    """
+    here = Path(__file__).parent
+    path = os.pathsep.join(map(str, (here.parent, here)))
+    outputs = {
+        subprocess.run(
+            [sys.executable, "-c", code],
+            env={**os.environ, "PYTHONHASHSEED": seed, "PYTHONPATH": path},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        for seed in "12"
+    }
+    assert len(outputs) == 1
 
 
 def test_callables_that_hold_each_other_have_an_identity():
