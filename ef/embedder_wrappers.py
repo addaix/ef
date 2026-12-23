@@ -56,7 +56,7 @@ from ef.embedders import (
     InputType,
     cache_key,
 )
-from ef.hashing import _callable_identity
+from ef.hashing import _callable_identity, _repr_without_addresses
 
 __all__ = [
     "CachedEmbedder",
@@ -340,7 +340,10 @@ class MultiEmbedder(BaseEmbedder):
         honored = [set(e.honored_input_types) for e in embedders]
         self.honored_input_types = tuple(set.intersection(*honored)) if honored else ()
         # Which text goes where changes the vectors, so the routes are part of the id
-        named = [f"{k}={_vector_identity(e)}" for k, e in self.routes.items()]
+        named = [
+            f"{_repr_without_addresses(k)}={_vector_identity(e)}"
+            for k, e in self.routes.items()
+        ]
         if default is not None:
             named.append(f"default:{_vector_identity(default)}")
         by = _callable_identity(predicate)

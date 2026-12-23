@@ -67,6 +67,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Iterator, Mapping, MutableMapping
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
 
@@ -118,6 +119,10 @@ DEFAULT_EMBEDDER = "hashing"
 #: it takes, before it embeds them in one call and writes them.
 EMBED_BATCH_SEGMENTS = 1024
 
+#: The same limit in characters. Hosted embedders cap the tokens of one request (120,000
+#: for some models, 300,000 for others); a character is seldom more than one token.
+EMBED_BATCH_CHARS = 100_000
+
 #: Longest part of a config name kept in its collection name (Pinecone, the
 #: strictest backend, allows 45 characters and counts each ``_`` twice).
 _MAX_STEM_LENGTH = 20
@@ -163,6 +168,17 @@ class SearchHit:
     segment: Segment
     score: float
     source_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _SegmentedSource:
+    """A source on its way into an index: its segments, and its vectors if cached."""
+
+    source_id: str
+    leaf: str
+    artifact: ArtifactId  # of the vectors
+    segments: list[Segment]
+    vectors: Any
 
 
 def hits_to_segments(hits: Iterable[SearchHit]) -> list[Segment]:
@@ -561,88 +577,126 @@ class SourceManager:
         """
         cfg = self._configs[cid]
         written = 0
-        for batch in self._embedded_batches(cfg.pipeline, sources):
-            for source_id, leaf, seg_aid, emb_aid in batch:
-                segments = self.graph.materialize(seg_aid)
-                vectors = self.graph.materialize(emb_aid)
-                for segment, vector in zip(segments, vectors):
+        for batch in self._source_batches(cfg.pipeline, sources):
+            for entry, vectors in self._embedded(cfg.pipeline, batch):
+                for segment, vector in zip(entry.segments, vectors):
                     self._write_document(
-                        cfg.collection, segment, vector, str(source_id), leaf, cid
+                        cfg.collection,
+                        segment,
+                        vector,
+                        entry.source_id,
+                        entry.leaf,
+                        cid,
                     )
                     written += 1
         self._materialized.add(cid)
         return written
 
-    def _embedded_batches(
+    def _source_batches(
         self, pipeline: PipelineSpec, sources: Iterable[str] | None
-    ) -> Iterator[list[tuple[Any, str, ArtifactId, ArtifactId]]]:
-        """Segment the sources, embed them in batches, and yield each batch when ready.
+    ) -> Iterator[list[_SegmentedSource]]:
+        """Segment the sources, and yield them in batches to embed and write.
 
-        A batch is a list of ``(source_id, leaf, segment artifact, embed artifact)``.
-        It is closed once it has :data:`EMBED_BATCH_SEGMENTS` segments to embed, so
-        a large corpus is written as it goes.
+        A batch stays within :data:`EMBED_BATCH_SEGMENTS` segments and
+        :data:`EMBED_BATCH_CHARS` characters, except that a source is never split:
+        a larger one is a batch of its own.
         """
-        batch: list[tuple[Any, str, ArtifactId, ArtifactId]] = []
-        to_embed: dict[ArtifactId, list[Segment]] = {}
-        n_segments = 0
+        batch: list[_SegmentedSource] = []
+        n_segments = n_chars = 0
         for source_id in self.corpus if sources is None else sources:
             if source_id not in self.corpus:
                 continue  # a `sources` entry no longer in the corpus — skip
-            source = self.corpus[source_id]
-            leaf = content_hash(source)
-            self.graph.put(leaf, source)
-            seg_aid = self.graph.add(
-                producer_spec(
-                    pipeline.segment.op,
-                    leaf,
-                    op_version=pipeline.segment.op_version,
-                    **pipeline.segment.params,
-                )
-            )
-            emb_aid = self.graph.add(
-                producer_spec(
-                    pipeline.embed.op,
-                    seg_aid,
-                    op_version=pipeline.embed.op_version,
-                    **pipeline.embed.params,
-                )
-            )
-            batch.append((source_id, leaf, seg_aid, emb_aid))
-            if emb_aid not in self.graph.store and emb_aid not in to_embed:
-                to_embed[emb_aid] = self.graph.materialize(seg_aid)
-                n_segments += len(to_embed[emb_aid])
-            if n_segments >= EMBED_BATCH_SEGMENTS:
-                self._embed_together(pipeline, to_embed)
+            entry = self._segmented(pipeline, source_id)
+            entry_chars = sum(len(segment["text"]) for segment in entry.segments)
+            if batch and (
+                n_segments + len(entry.segments) > EMBED_BATCH_SEGMENTS
+                or n_chars + entry_chars > EMBED_BATCH_CHARS
+            ):
                 yield batch
-                batch, to_embed, n_segments = [], {}, 0
-        self._embed_together(pipeline, to_embed)
-        yield batch
+                batch, n_segments, n_chars = [], 0, 0
+            batch.append(entry)
+            n_segments += len(entry.segments)
+            n_chars += entry_chars
+        if batch:
+            yield batch
 
-    def _embed_together(
-        self, pipeline: PipelineSpec, to_embed: Mapping[ArtifactId, list[Segment]]
-    ) -> None:
-        """Embed the segments of several sources in one call; cache each one's vectors.
+    def _segmented(self, pipeline: PipelineSpec, source_id: str) -> _SegmentedSource:
+        """Add one source and its two artifacts to the graph, and segment it.
 
-        The vectors are those :meth:`~ef.artifact_graph.ArtifactGraph.materialize`
-        would have computed source by source, with one embedder call instead of one
-        per source — many short documents then cost a few requests, not thousands.
+        The segments (and the vectors, when they are cached) are kept with the entry:
+        a ``cache`` that evicts may not hold them any more when the batch is written.
         """
-        to_embed = {aid: segments for aid, segments in to_embed.items() if segments}
-        if len(to_embed) < 2:
-            return  # nothing to gain: `materialize` embeds it
-        embed_op = self.graph.ops[pipeline.embed.op]
-        segments = [seg for segs in to_embed.values() for seg in segs]
-        vectors = embed_op(segments, **dict(pipeline.embed.params))
-        if len(vectors) != len(segments):
-            raise EmbedderError(
-                f"The embedder returned {len(vectors)} vectors for {len(segments)} texts"
+        source = self.corpus[source_id]
+        leaf = content_hash(source)
+        self.graph.put(leaf, source)
+        seg_aid = self.graph.add(
+            producer_spec(
+                pipeline.segment.op,
+                leaf,
+                op_version=pipeline.segment.op_version,
+                **pipeline.segment.params,
             )
-        start = 0
-        for artifact, own_segments in to_embed.items():
-            stop = start + len(own_segments)
-            # a copy, so that a cached source does not keep the whole batch in memory
-            self.graph.store[artifact] = np.array(vectors[start:stop])
-            start = stop
+        )
+        emb_aid = self.graph.add(
+            producer_spec(
+                pipeline.embed.op,
+                seg_aid,
+                op_version=pipeline.embed.op_version,
+                **pipeline.embed.params,
+            )
+        )
+        segments = self.graph.materialize(seg_aid)
+        vectors = self.graph.store[emb_aid] if emb_aid in self.graph.store else None
+        return _SegmentedSource(str(source_id), leaf, emb_aid, segments, vectors)
+
+    def _embedded(
+        self, pipeline: PipelineSpec, batch: list[_SegmentedSource]
+    ) -> Iterator[tuple[_SegmentedSource, Any]]:
+        """Yield each entry of ``batch`` with its vectors, embedding what is not cached.
+
+        The segments of several sources are embedded in one call: many short documents
+        then cost a few requests, not thousands. When that call fails, each source is
+        embedded by itself, so the ones before the source at fault are still written.
+        """
+        embed_op = self.graph.ops[pipeline.embed.op]
+        params = dict(pipeline.embed.params)
+
+        def embed(segments: list[Segment]) -> Any:
+            vectors = embed_op(segments, **params)
+            if segments and len(vectors) != len(segments):
+                raise EmbedderError(
+                    f"The embedder returned {len(vectors)} vectors "
+                    f"for {len(segments)} texts"
+                )
+            return vectors
+
+        def embed_together(pending: Mapping[ArtifactId, list[Segment]]) -> None:
+            vectors = embed([seg for segments in pending.values() for seg in segments])
+            start = 0
+            for artifact, segments in pending.items():
+                stop = start + len(segments)
+                # a copy: a cached source must not keep the whole batch in memory
+                keep(artifact, np.array(vectors[start:stop]))
+                start = stop
+
+        def keep(artifact: ArtifactId, vectors: Any) -> None:
+            done[artifact] = self.graph.store[artifact] = vectors
+
+        done: dict[ArtifactId, Any] = {
+            e.artifact: e.vectors for e in batch if e.vectors is not None
+        }
+        pending = {
+            e.artifact: e.segments
+            for e in batch
+            if e.segments and e.artifact not in done
+        }
+        if len(pending) > 1:
+            with suppress(Exception):  # what is wrong is raised again below
+                embed_together(pending)
+        for entry in batch:
+            if entry.artifact not in done:
+                keep(entry.artifact, embed(entry.segments))
+            yield entry, done[entry.artifact]
 
     @staticmethod
     def _write_document(

@@ -121,7 +121,8 @@ As sources change, an index drifts. `SourceManager` diagnoses and repairs it:
 ```python
 report = manager.diagnose()  # the four staleness conditions
 manager.refresh(mode="incremental")  # none | incremental | full | scoped_full
-manager = SourceManager(corpus, auto_refresh=True)  # live
+manager = SourceManager(corpus, embedder="hashing", auto_refresh=True)
+manager.materialize()  # from here on, an edit of manager.corpus is indexed at once
 ```
 
 ## RAG plug-in & evaluation

@@ -54,6 +54,7 @@ from typing import (
     runtime_checkable,
 )
 
+from ef.hashing import _callable_identity
 from ef.segments import Segment, as_segment, make_segment, segment_id
 
 __all__ = [
@@ -242,6 +243,21 @@ line_segmenter._ef_segmenter = True  # type: ignore[attr-defined]
 # ---------------------------------------------------------------------------
 
 
+def _unnamed_counter(count_tokens: Any, tokenizer: str) -> dict[str, str]:
+    """What an identity must add when a token counter was given without its name.
+
+    >>> _unnamed_counter(approx_token_count, APPROX_TOKENIZER)
+    {}
+    >>> _unnamed_counter(len, APPROX_TOKENIZER)
+    {'count_tokens': 'builtins.len'}
+    >>> _unnamed_counter(len, 'characters')
+    {}
+    """
+    if tokenizer != APPROX_TOKENIZER or count_tokens is approx_token_count:
+        return {}
+    return {"count_tokens": _callable_identity(count_tokens)}
+
+
 class FunctionSegmenter(BaseSegmenter):
     """Promote a bare ``text -> pieces`` callable to a full :class:`Segmenter`.
 
@@ -298,6 +314,8 @@ class FunctionSegmenter(BaseSegmenter):
             settings["count_tokens"] = None
         elif self.tokenizer != APPROX_TOKENIZER:
             settings["tokenizer"] = self.tokenizer
+        else:
+            settings |= _unnamed_counter(self._count_tokens, self.tokenizer)
         return settings
 
     def __repr__(self) -> str:
@@ -423,6 +441,9 @@ def _merge_pieces(
             current, current_tokens = _overlap_tail(
                 current, count_tokens, chunk_overlap
             )
+            while current and current_tokens + piece_tokens > chunk_size:
+                # less overlap rather than a chunk that is too large
+                current_tokens -= count_tokens(current.pop(0)[0])
             carried = len(current)
         current.append(piece)
         current_tokens += piece_tokens
@@ -605,7 +626,11 @@ def with_overlap(
     overlapping._ef_wrapping = (  # type: ignore[attr-defined]
         "overlap",
         [segmenter],
-        {"n_chars": n_chars, "tokenizer": tokenizer},
+        {
+            "n_chars": n_chars,
+            "tokenizer": tokenizer,
+            **_unnamed_counter(count_tokens, tokenizer),
+        },
     )
     return overlapping
 

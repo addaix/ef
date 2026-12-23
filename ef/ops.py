@@ -41,6 +41,7 @@ True
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 from typing import Any
 
 from ef.config import TransformSpec, step_params
@@ -48,6 +49,7 @@ from ef.embedder_wrappers import _vector_identity
 from ef.embedders import Embedder
 from ef.hashing import _callable_identity, canonical_json
 from ef.segmenters import (
+    _unnamed_counter,
     FunctionSegmenter,
     RecursiveCharacterSegmenter,
     Segmenter,
@@ -125,6 +127,7 @@ def segmenter_identity(segmenter: Segmenter) -> str:
             # The overlap is bounded by `chunk_overlap` since revision 2, so an
             # index made before it must not be taken for a current one.
             config["overlap_revision"] = 2
+        config |= _unnamed_counter(segmenter._count_tokens, segmenter.tokenizer)
         return "recursive-char:" + canonical_json(config)
     if isinstance(segmenter, FunctionSegmenter):
         settings = segmenter._non_default_settings()
@@ -137,6 +140,8 @@ def segmenter_identity(segmenter: Segmenter) -> str:
         if kind == "same":  # changes how the segments are delivered, not the segments
             return identities[0]
         return f"{kind}:" + canonical_json({**settings, "of": identities})
+    if isinstance(segmenter, partial):
+        return _callable_identity(segmenter)
     name = getattr(segmenter, "__qualname__", None) or getattr(
         segmenter, "__name__", None
     )

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import unicodedata
 from collections.abc import Callable
 from typing import Any
@@ -113,8 +114,21 @@ def _callable_identity(fn: Callable[..., Any]) -> str:
     qualname ``"<lambda>"`` — distinct lambdas then collide, so a lambda
     segmenter is *not* safely content-addressable across definitions; pass a
     named function (or a :class:`~ef.segmenters.Segmenter` with an explicit
-    ``segmenter_id``) when persistence/branching correctness matters.
+    ``segmenter_id``) when persistence/branching correctness matters. So do two
+    closures, or two bound methods, that differ only in the values they hold.
+
+    A callable without a name (a ``functools.partial``, a callable object) is known
+    by its ``repr``, less the memory addresses, which differ in every process.
+
+    >>> from functools import partial
+    >>> _callable_identity(partial(canonical_json, 3))
+    'functools.partial(<function canonical_json>, 3)'
     """
     module = getattr(fn, "__module__", None) or "?"
     qualname = getattr(fn, "__qualname__", None) or getattr(fn, "__name__", None)
-    return f"{module}.{qualname}" if qualname else repr(fn)
+    return f"{module}.{qualname}" if qualname else _repr_without_addresses(fn)
+
+
+def _repr_without_addresses(obj: Any) -> str:
+    """``repr(obj)`` without the memory addresses, so that it is stable across runs."""
+    return re.sub(r" at 0x[0-9a-fA-F]+", "", repr(obj))

@@ -8,6 +8,8 @@ import threading
 import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from functools import partial
+
 import numpy as np
 import pytest
 import vd
@@ -52,6 +54,14 @@ def _by_length(text):
     return "short" if len(text) < 4 else "long"
 
 
+def _by_length_than(limit, text):
+    return "short" if len(text) < limit else "long"
+
+
+def _words_of(size, text):
+    return [w for w in text.split() if len(w) >= size]
+
+
 def _by_first_letter(text):
     return "short" if text[0] == "a" else "long"
 
@@ -76,6 +86,14 @@ def test_every_segmenter_setting_changes_the_identity():
         FunctionSegmenter(_words, pass_doc=True),
         FunctionSegmenter(_words, count_tokens=None),
         FunctionSegmenter(_words, count_tokens=len, tokenizer="chars"),
+        # a counter given without its name
+        RecursiveCharacterSegmenter(chunk_size=8, chunk_overlap=0, count_tokens=len),
+        with_overlap(_recursive(8), 5, count_tokens=len),
+        FunctionSegmenter(_words, count_tokens=len),
+        with_overlap(partial(_words_of, 3), 5),
+        with_overlap(partial(_words_of, 9), 5),
+        FunctionSegmenter(partial(_words_of, 3)),
+        FunctionSegmenter(partial(_words_of, 9)),
     ]
     identities = [segmenter_identity(s) for s in segmenters]
     assert len(set(identities)) == len(identities)
@@ -139,10 +157,25 @@ def test_every_routing_setting_changes_the_model_id():
         MultiEmbedder({"short": a}, _by_length, default=b),
         MultiEmbedder({"long": b}, _by_length, default=a),
         MultiEmbedder({"short": NormalizingEmbedder(a), "long": b}, _by_length),
+        MultiEmbedder({1: a, "long": b}, _by_length),
+        MultiEmbedder({"1": a, "long": b}, _by_length),
+        MultiEmbedder({"short": a, "long": b}, partial(_by_length_than, 3)),
+        MultiEmbedder({"short": a, "long": b}, partial(_by_length_than, 9)),
     ]
     assert len({m.model_id for m in routed}) == len(routed)
     same = MultiEmbedder({"long": b, "short": a}, _by_length)
     assert same.model_id == routed[0].model_id
+
+
+def test_an_identity_holds_no_memory_address():
+    class Route:
+        def __call__(self, text):
+            return "short"
+
+    for predicate in (partial(_by_length_than, 3), Route()):
+        model_id = MultiEmbedder({"short": _raw()}, predicate).model_id
+        assert "0x" not in model_id
+    assert "0x" not in segmenter_identity(FunctionSegmenter(partial(_words_of, 3)))
 
 
 # --- overlap --------------------------------------------------------------------
@@ -165,6 +198,11 @@ def test_a_last_piece_larger_than_the_overlap_is_not_repeated():
 def test_a_last_piece_that_fits_the_overlap_is_repeated():
     chunks = _chunks([400, 60, 300], size=512, overlap=64)
     assert [len(c) for c in chunks] == [400 + 1 + 60, 60 + 1 + 300]
+
+
+def test_the_overlap_gives_way_to_a_next_piece_that_needs_the_room():
+    chunks = _chunks([400, 60, 500], size=512, overlap=64)
+    assert [len(c) for c in chunks] == [400 + 1 + 60, 500]
 
 
 # --- collection names -----------------------------------------------------------
@@ -362,6 +400,49 @@ def test_batches_already_embedded_are_written_when_a_later_one_fails(monkeypatch
     assert len(sm._configs[sm._default_config].collection) == 2
 
 
+def test_a_request_stays_within_the_limit_of_a_hosted_embedder():
+    sizes: list = []
+
+    def embed(texts):
+        sizes.append(sum(map(len, texts)))
+        if sizes[-1] > 120_000:
+            raise EmbedderError("too many tokens in one request")
+        return np.ones((len(texts), 2))
+
+    sources = {f"d{i}": f"{i} " + "word " * 2000 for i in range(30)}
+    sm = SourceManager(sources, embedder=as_embedder(embed, model_id="hosted@2"))
+    sm.materialize()
+    assert not sm.diagnose() and len(sizes) == 4
+
+
+def test_a_source_the_embedder_refuses_costs_only_itself():
+    def embed(texts):
+        if "bad" in texts:
+            raise EmbedderError("no")
+        return np.ones((len(texts), 2))
+
+    sources = {f"s{i}": f"good {i}" for i in range(20)} | {"last": "bad"}
+    sm = SourceManager(sources, embedder=as_embedder(embed, model_id="picky@2"))
+    with pytest.raises(EmbedderError):
+        sm.materialize()
+    assert len(sm._configs[sm._default_config].collection) == 20
+
+
+class _Smallest(dict):
+    """A cache that keeps its last five values."""
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        while len(self) > 5:
+            del self[next(iter(self))]
+
+
+def test_a_cache_that_evicts_loses_nothing():
+    sources = {f"s{i}": "a" * i for i in range(1, 30)}
+    expected = _indexed(sources, calls=[])[2]
+    assert _indexed(sources, calls=[], cache=_Smallest())[2] == expected
+
+
 def test_a_wrong_number_of_vectors_is_an_error():
     class Short(BaseEmbedder):
         model_id, dim, normalized, honored_input_types = "short@2", 2, False, ()
@@ -370,5 +451,5 @@ def test_a_wrong_number_of_vectors_is_an_error():
             return np.ones((len(list(texts)) - 1, 2))
 
     sm = SourceManager({"a": "one", "b": "two"}, embedder=Short())
-    with pytest.raises(EmbedderError, match="1 vectors for 2 texts"):
+    with pytest.raises(EmbedderError, match="0 vectors for 1 texts"):
         sm.materialize()

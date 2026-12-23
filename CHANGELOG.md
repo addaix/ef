@@ -11,13 +11,14 @@ published to PyPI). Entries are commit subjects and PR titles, verbatim.
 Indexes built by an earlier version are computed again once, for configs that use
 overlapping chunks (the default), a wrapped segmenter, a `FunctionSegmenter` with
 non-default settings, a `NormalizingEmbedder` or a `MultiEmbedder`: `diagnose` reports
-them as misconfigured, and `refresh` or `rebuild` brings them up to date.
+them as misconfigured, and `refresh` or `rebuild` brings them up to date. Call one of
+these on a persistent index: `materialize` alone adds the new segments beside the old ones.
 
-- The identity of a segmenter made by `with_overlap`, `hierarchical` or `materialise`, and of a normalizing or routing embedder, includes its settings and what it wraps
-- The overlap between two chunks is never larger than `chunk_overlap`; it is empty when the last piece alone is larger
+- The identity of a segmenter made by `with_overlap`, `hierarchical` or `materialise`, and of a normalizing or routing embedder, includes its settings and what it wraps; a token counter given without a `tokenizer` name counts too. A lambda, a closure or a bound method is still known by its name only
+- The overlap between two chunks is never larger than `chunk_overlap`; it is empty when the last piece alone is larger, and shorter when the next piece would make the chunk larger than `chunk_size`
 - Collections are named with letters, digits and underscores (`ef_default`); a collection stored under the former name (`ef:default`) is still found and used
 - `RetryingEmbedder` retries a 429 or 5xx answer of the Cohere, Voyage and Gemini adapters, and a failed connection
-- `materialize` embeds the segments of many sources in one call
+- `materialize` embeds the segments of several sources in one call, up to 1024 segments or 100,000 characters
 
 ## [0.1.20] - 2026-06-16
 
