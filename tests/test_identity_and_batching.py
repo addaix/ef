@@ -12,7 +12,7 @@ import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from array import array
-from collections import UserDict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -577,11 +577,24 @@ def test_what_a_callable_holds_is_not_written_out():
 
 
 def test_a_held_mapping_is_not_read_through():
-    class Store(UserDict):
-        def __iter__(self):
+    class Store(Mapping):
+        def __getitem__(self, key):
             raise AssertionError("read")
 
+        __iter__ = __len__ = __getitem__
+
     assert "Holder" in _identity(_Holder(Store()))
+
+
+def test_use_does_not_change_an_object_with_a_repr():
+    class Tokenizer(_Every):
+        def __repr__(self):
+            return f"Tokenizer({self.size})"
+
+    used, new, other = Tokenizer(3), Tokenizer(3), Tokenizer(9)
+    used.warned = True
+    assert _identity(_Holder(used)) == _identity(_Holder(new))
+    assert _identity(_Holder(used)) != _identity(_Holder(other))
 
 
 def test_a_list_that_holds_another_twice_is_read_once():
@@ -593,13 +606,14 @@ def test_a_list_that_holds_another_twice_is_read_once():
 
 def test_identities_are_the_same_in_the_next_process():
     code = """if True:
-        from collections import deque
+        from collections import ChainMap, UserDict, deque
         from functools import partial
         from types import SimpleNamespace
         import numpy as np
         from test_identity_and_batching import _Holder, _Stops, _identity
         words = frozenset("the of and to a in".split())
         held = [_Stops(words), SimpleNamespace(w=words), deque([words]), {words: words}]
+        held += [UserDict(w=words), ChainMap({"w": words})]
         held += [np.array([None, words], dtype=object), object(), partial(len, words)]
         print(*map(_identity, map(_Holder, held)), _identity(_Stops(words)))
     """
