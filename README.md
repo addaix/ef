@@ -106,9 +106,7 @@ so a second embedder or segmenter re-uses everything upstream of it.
 from ef import SourceManager
 
 manager = SourceManager(corpus)  # store= takes a vd backend's name or a vd client
-manager.register_config(
-    segmenter="recursive", embedder="openai:text-embedding-3-small"
-)
+manager.register_config(segmenter="recursive", embedder="openai:text-embedding-3-small")
 manager.materialize()
 index = manager.searchable()
 ```

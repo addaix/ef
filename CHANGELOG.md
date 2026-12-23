@@ -23,6 +23,10 @@ object that such a callable holds, other than a container or a dataclass, is kno
 - `RetryingEmbedder` retries a 429 or 5xx answer of the Cohere, Voyage and Gemini adapters, and a failed connection
 - `materialize` embeds the segments of several sources in one call, up to 1024 segments or 100,000 characters
 
+## [0.1.31] - 2026-12-23
+
+- Identities follow every setting; overlap stays within bounds; many short sources cost one embedder call ([#58](https://github.com/addaix/ef/pull/58))
+
 ## [0.1.20] - 2026-06-16
 
 - Use get_embedding_dimension (drop sentence-transformers FutureWarning) ([#33](https://github.com/thorwhalen/ef/pull/33))
