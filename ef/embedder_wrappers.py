@@ -41,7 +41,9 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import ssl
 import time
+import urllib.error
 from dataclasses import dataclass, field
 from typing import Any, Callable, Hashable, Iterable, Mapping, MutableMapping
 
@@ -54,6 +56,7 @@ from ef.embedders import (
     InputType,
     cache_key,
 )
+from ef.hashing import _callable_identity, _value_identity
 
 __all__ = [
     "CachedEmbedder",
@@ -63,6 +66,21 @@ __all__ = [
     "NormalizingEmbedder",
     "InstructionEmbedder",
 ]
+
+
+def _vector_identity(embedder: Embedder) -> str:
+    """``model_id``, marked when a wrapper normalizes vectors that were not.
+
+    :class:`NormalizingEmbedder` keeps the ``model_id`` of its inner embedder, and
+    the other wrappers pass that on, so the chain of wrappers is searched for one.
+    """
+    link: Any = embedder
+    while link is not None:
+        inner = getattr(link, "inner", None)
+        if isinstance(link, NormalizingEmbedder) and not inner.normalized:
+            return f"{embedder.model_id}+normalized"
+        link = inner
+    return embedder.model_id
 
 
 def _l2_normalize(vectors: np.ndarray) -> np.ndarray:
@@ -168,7 +186,8 @@ def _default_is_retryable(exc: BaseException) -> bool:
 
     Per-request 400-class errors are *not* retried — the same request would fail
     identically. Recognizes the ``status_code``/``status`` attribute carried by
-    most HTTP-client SDK exceptions (incl. the OpenAI SDK).
+    most HTTP-client SDK exceptions (incl. the OpenAI SDK) and by the
+    :class:`~ef.embedders.EmbedderError` of ``ef``'s own REST adapters.
     """
     status = getattr(exc, "status_code", None)
     if status is None:
@@ -177,6 +196,12 @@ def _default_is_retryable(exc: BaseException) -> bool:
         return status == 429 or status >= 500
     if isinstance(exc, (ConnectionError, TimeoutError)):
         return True
+    if isinstance(exc, urllib.error.URLError):
+        # urllib's wrapper of a failed connection (refused, DNS, dropped); a bad URL
+        # has a text reason, and a certificate that is refused once is refused again.
+        return isinstance(exc.reason, OSError) and not isinstance(
+            exc.reason, ssl.SSLCertVerificationError
+        )
     name = type(exc).__name__.lower()
     return "connection" in name or "timeout" in name
 
@@ -314,7 +339,15 @@ class MultiEmbedder(BaseEmbedder):
         self.normalized = all(e.normalized for e in embedders)
         honored = [set(e.honored_input_types) for e in embedders]
         self.honored_input_types = tuple(set.intersection(*honored)) if honored else ()
-        self.model_id = "multi(" + "|".join(sorted(e.model_id for e in embedders)) + ")"
+        # Which text goes where changes the vectors, so the routes are part of the id
+        named = [
+            f"{_value_identity(k)}={_vector_identity(e)}"
+            for k, e in self.routes.items()
+        ]
+        if default is not None:
+            named.append(f"default:{_vector_identity(default)}")
+        by = _callable_identity(predicate)
+        self.model_id = "multi(" + "|".join(sorted(named)) + f")by:{by}"
 
     def _route_for(self, route_key: Hashable) -> Embedder:
         embedder = self.routes.get(route_key, self.default)

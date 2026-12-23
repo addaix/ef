@@ -20,7 +20,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import unicodedata
+from collections import ChainMap, UserDict, deque
+from collections.abc import Callable
+from dataclasses import is_dataclass
+from functools import partial
+from types import MappingProxyType, SimpleNamespace
 from typing import Any
 
 __all__ = ["normalize_text", "canonical_json", "sha256_hex"]
@@ -103,3 +109,127 @@ def sha256_hex(payload: str | bytes) -> str:
     if isinstance(payload, str):
         payload = payload.encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
+
+
+def _callable_identity(fn: Callable[..., Any]) -> str:
+    """A best-effort stable identity string for a plain callable.
+
+    Uses ``module.qualname`` when available. An anonymous ``lambda`` has the
+    qualname ``"<lambda>"`` — distinct lambdas then collide, so a lambda
+    segmenter is *not* safely content-addressable across definitions; pass a
+    named function (or a :class:`~ef.segmenters.Segmenter` with an explicit
+    ``segmenter_id``) when persistence/branching correctness matters. So do two
+    closures, or two bound methods, that differ only in the values they hold.
+
+    A callable without a name is known by its type and a digest of what it holds: the
+    function and arguments of a ``functools.partial``, the fields of a dataclass, and what
+    these hold in turn. Another object counts by its ``repr``. When that has a memory
+    address, as the default one does, a callable object counts by its attributes and any
+    other (a client, a lock) by its type alone.
+
+    >>> from functools import partial
+    >>> _callable_identity(partial(canonical_json, 3))[:18]
+    'functools.partial:'
+    >>> class Longer:
+    ...     def __init__(self, than): self.than = than
+    ...     def __call__(self, text): return len(text) > self.than
+    >>> _callable_identity(Longer(3)) == _callable_identity(Longer(3))
+    True
+    >>> _callable_identity(Longer(3)) == _callable_identity(Longer(9))
+    False
+    """
+    module = getattr(fn, "__module__", None) or "?"
+    qualname = getattr(fn, "__qualname__", None) or getattr(fn, "__name__", None)
+    if isinstance(qualname, str) and qualname:
+        return f"{module}.{qualname}"
+    return _value_identity(fn)
+
+
+def _value_identity(value: Any) -> str:
+    """A string that tells ``value`` from others, the same in the next process.
+
+    Only a plain value is shown; of anything else, the type and a digest, so what an
+    object holds (it may be long, or secret) is not in the string.
+
+    >>> _value_identity(1), _value_identity("1")
+    ('1', '"1"')
+    >>> _value_identity(("a", 1))[:14]
+    'builtins.tuple'
+    """
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return canonical_json(value)
+    return f"{_type_name(value)}:{_digest(value, {})}"
+
+
+def _type_name(value: Any) -> str:
+    return f"{type(value).__module__}.{type(value).__qualname__}"
+
+
+def _digest(value: Any, seen: dict[int, tuple[Any, str]]) -> str:
+    """The digest of what ``value`` holds; of its type when that cannot be read.
+
+    ``seen`` has the digests by ``id``, with the values so that no ``id`` is used again:
+    each object is read once, and one that holds itself is known there by its type.
+    """
+    if value is None or isinstance(value, (str, int, float, bool)):
+        try:
+            return canonical_json(value)
+        except ValueError:  # an integer too long to write
+            return hex(value)
+    if id(value) not in seen:
+        name = _type_name(value)
+        seen[id(value)] = value, name
+        try:
+            held = canonical_json([name, _held(value, lambda x: _digest(x, seen))])
+        except Exception:  # an odd object may refuse any question
+            held = name
+        seen[id(value)] = value, sha256_hex(held.encode("utf-8", "surrogatepass"))
+    return seen[id(value)][1]
+
+
+def _held(value: Any, digest: Callable[[Any], str]) -> Any:
+    """What ``value`` holds, as JSON, with the ``digest`` of each part."""
+    if isinstance(value, UserDict):
+        return digest(value.data)
+    if isinstance(value, ChainMap):
+        return digest(value.maps)
+    if isinstance(value, (dict, MappingProxyType)):
+        return sorted([digest(k), digest(v)] for k, v in value.items())
+    if isinstance(value, (list, tuple, deque)):
+        return [digest(x) for x in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted(digest(x) for x in value)
+    if isinstance(value, partial):
+        return [digest(x) for x in (value.func, value.args, value.keywords)]
+    if isinstance(value, re.Pattern):  # its repr is cut
+        return [digest(value.pattern), value.flags]
+    if isinstance(getattr(value, "__qualname__", None), str):
+        return f"{value.__module__}.{value.__qualname__}"
+    if hasattr(type(value), "tobytes"):  # an array: its repr is cut
+        dtype, shape = getattr(value, "dtype", None), getattr(value, "shape", None)
+        has_objects = getattr(dtype, "hasobject", False)  # its bytes are addresses
+        content = digest(value.tolist()) if has_objects else sha256_hex(value.tobytes())
+        return [str(dtype), str(shape), content]
+    if is_dataclass(value) or isinstance(value, SimpleNamespace):
+        return digest(_attributes(value))
+    text = repr(value)
+    if not _ADDRESS.search(text) and str(id(value)) not in text:
+        return text
+    return digest(_attributes(value)) if callable(value) else None
+
+
+#: A memory address in a ``repr``; a shorter number is more likely a setting.
+_ADDRESS = re.compile(r"\b0x[0-9a-fA-F]{6,}")
+
+
+def _attributes(value: Any) -> dict[str, Any]:
+    """What an object holds, in its ``__dict__`` and in its ``__slots__``."""
+    held = {}
+    for cls in type(value).__mro__:
+        names = vars(cls).get("__slots__", ())
+        for name in [names] if isinstance(names, str) else names:
+            if name.startswith("__") and not name.endswith("__"):  # a private name
+                name = f"_{cls.__name__.lstrip('_')}{name}"
+            if name not in ("__dict__", "__weakref__") and hasattr(value, name):
+                held[name] = getattr(value, name)
+    return {**held, **getattr(value, "__dict__", {})}

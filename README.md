@@ -105,8 +105,11 @@ so a second embedder or segmenter re-uses everything upstream of it.
 ```python
 from ef import SourceManager
 
-manager = SourceManager(corpus, store="my_vectors")
-manager.ingest(segmenter="recursive", embedder="openai:text-embedding-3-small")
+manager = SourceManager(corpus)  # store= takes a vd backend's name or a vd client
+manager.register_config(
+    segmenter="recursive", embedder="openai:text-embedding-3-small"
+)
+manager.materialize()
 index = manager.searchable()
 ```
 
@@ -118,7 +121,8 @@ As sources change, an index drifts. `SourceManager` diagnoses and repairs it:
 ```python
 report = manager.diagnose()  # the four staleness conditions
 manager.refresh(mode="incremental")  # none | incremental | full | scoped_full
-manager = SourceManager(corpus, store="my_vectors", auto_refresh=True)  # live
+manager = SourceManager(corpus, embedder="hashing", auto_refresh=True)
+manager.materialize()  # from here on, an edit of manager.corpus is indexed at once
 ```
 
 ## RAG plug-in & evaluation
