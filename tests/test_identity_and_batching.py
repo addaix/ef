@@ -62,6 +62,16 @@ def _words_of(size, text):
     return [w for w in text.split() if len(w) >= size]
 
 
+class _Every:
+    """A callable object whose ``repr`` says nothing of its setting."""
+
+    def __init__(self, size):
+        self.size, self.itself = size, self
+
+    def __call__(self, text):
+        return [text[i : i + self.size] for i in range(0, len(text), self.size)]
+
+
 def _by_first_letter(text):
     return "short" if text[0] == "a" else "long"
 
@@ -94,6 +104,12 @@ def test_every_segmenter_setting_changes_the_identity():
         with_overlap(partial(_words_of, 9), 5),
         FunctionSegmenter(partial(_words_of, 3)),
         FunctionSegmenter(partial(_words_of, 9)),
+        FunctionSegmenter(_Every(3)),
+        FunctionSegmenter(_Every(9)),
+        FunctionSegmenter(partial(_words_of, _Every(3))),
+        FunctionSegmenter(partial(_words_of, _Every(9))),
+        FunctionSegmenter(_words, count_tokens=_Every(3)),
+        FunctionSegmenter(_words, count_tokens=_Every(9)),
     ]
     identities = [segmenter_identity(s) for s in segmenters]
     assert len(set(identities)) == len(identities)
@@ -175,7 +191,12 @@ def test_an_identity_holds_no_memory_address():
     for predicate in (partial(_by_length_than, 3), Route()):
         model_id = MultiEmbedder({"short": _raw()}, predicate).model_id
         assert "0x" not in model_id
-    assert "0x" not in segmenter_identity(FunctionSegmenter(partial(_words_of, 3)))
+    stops = {"the", "of", "and", "a", "to"}
+    for function in (partial(_words_of, stops=stops), _Every(3)):
+        assert "0x" not in segmenter_identity(FunctionSegmenter(function))
+    ordered = partial(_words_of, stops=set(sorted(stops)))
+    same = [FunctionSegmenter(f) for f in (partial(_words_of, stops=stops), ordered)]
+    assert len({segmenter_identity(s) for s in same}) == 1
 
 
 # --- overlap --------------------------------------------------------------------

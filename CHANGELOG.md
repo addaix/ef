@@ -9,8 +9,9 @@ published to PyPI). Entries are commit subjects and PR titles, verbatim.
 ## [Unreleased]
 
 Indexes built by an earlier version are computed again once, for configs that use
-overlapping chunks (the default), a wrapped segmenter, a `FunctionSegmenter` with
-non-default settings, a `NormalizingEmbedder` or a `MultiEmbedder`: `diagnose` reports
+overlapping chunks (the default), a wrapped segmenter, a token counter
+without a `tokenizer` name, a `FunctionSegmenter` with non-default settings or over a
+callable without a name, a `NormalizingEmbedder` or a `MultiEmbedder`: `diagnose` reports
 them as misconfigured, and `refresh` or `rebuild` brings them up to date. Call one of
 these on a persistent index: `materialize` alone adds the new segments beside the old ones.
 

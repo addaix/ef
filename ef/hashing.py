@@ -22,7 +22,8 @@ import hashlib
 import json
 import re
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Any
 
 __all__ = ["normalize_text", "canonical_json", "sha256_hex"]
@@ -117,18 +118,57 @@ def _callable_identity(fn: Callable[..., Any]) -> str:
     ``segmenter_id``) when persistence/branching correctness matters. So do two
     closures, or two bound methods, that differ only in the values they hold.
 
-    A callable without a name (a ``functools.partial``, a callable object) is known
-    by its ``repr``, less the memory addresses, which differ in every process.
+    A callable without a name is known by what it holds: a ``functools.partial`` by its
+    function and arguments, a callable object by its ``repr``, or by its type and
+    attributes when the ``repr`` has a memory address (it differs in every process).
 
     >>> from functools import partial
     >>> _callable_identity(partial(canonical_json, 3))
-    'functools.partial(<function canonical_json>, 3)'
+    '["functools.partial","ef.hashing.canonical_json",[3],{}]'
+    >>> class Longer:
+    ...     def __init__(self, than): self.than = than
+    ...     def __call__(self, text): return len(text) > self.than
+    >>> _callable_identity(Longer(3)) == _callable_identity(Longer(3))
+    True
+    >>> _callable_identity(Longer(3)) == _callable_identity(Longer(9))
+    False
     """
     module = getattr(fn, "__module__", None) or "?"
     qualname = getattr(fn, "__qualname__", None) or getattr(fn, "__name__", None)
-    return f"{module}.{qualname}" if qualname else _repr_without_addresses(fn)
+    if qualname:
+        return f"{module}.{qualname}"
+    described = _describe(fn)
+    return described if isinstance(described, str) else canonical_json(described)
 
 
-def _repr_without_addresses(obj: Any) -> str:
-    """``repr(obj)`` without the memory addresses, so that it is stable across runs."""
-    return re.sub(r" at 0x[0-9a-fA-F]+", "", repr(obj))
+def _describe(value: Any, *, _inside: tuple[int, ...] = ()) -> Any:
+    """A JSON value that says what ``value`` is and holds, the same in every process."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if id(value) in _inside:  # it holds itself
+        return type(value).__qualname__
+
+    def inner(x: Any) -> Any:
+        return _describe(x, _inside=(*_inside, id(value)))
+
+    if isinstance(value, Mapping):
+        return {str(inner(k)): inner(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [inner(x) for x in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted(map(inner, value), key=canonical_json)
+    if isinstance(value, partial):
+        return [
+            "functools.partial",
+            *map(inner, (value.func, value.args, value.keywords)),
+        ]
+    if hasattr(value, "__qualname__"):
+        return _callable_identity(value)
+    if hasattr(value, "tobytes"):  # an array: its repr leaves out most values
+        dtype, shape = getattr(value, "dtype", ""), getattr(value, "shape", "")
+        return [f"array:{dtype}:{shape}", sha256_hex(value.tobytes())]
+    has_address = re.search(r" at 0x[0-9a-fA-F]+", repr(value))
+    if has_address and hasattr(value, "__dict__"):
+        cls = type(value)
+        return [f"{cls.__module__}.{cls.__qualname__}", inner(vars(value))]
+    return repr(value)
