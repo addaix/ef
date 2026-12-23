@@ -56,7 +56,7 @@ from ef.embedders import (
     InputType,
     cache_key,
 )
-from ef.hashing import _callable_identity, _describe, canonical_json
+from ef.hashing import _callable_identity, _value_identity
 
 __all__ = [
     "CachedEmbedder",
@@ -341,7 +341,7 @@ class MultiEmbedder(BaseEmbedder):
         self.honored_input_types = tuple(set.intersection(*honored)) if honored else ()
         # Which text goes where changes the vectors, so the routes are part of the id
         named = [
-            f"{canonical_json(_describe(k))}={_vector_identity(e)}"
+            f"{_value_identity(k)}={_vector_identity(e)}"
             for k, e in self.routes.items()
         ]
         if default is not None:

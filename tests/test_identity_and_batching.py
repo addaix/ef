@@ -9,6 +9,7 @@ import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from functools import partial
+from threading import Lock
 
 import numpy as np
 import pytest
@@ -474,3 +475,65 @@ def test_a_wrong_number_of_vectors_is_an_error():
     sm = SourceManager({"a": "one", "b": "two"}, embedder=Short())
     with pytest.raises(EmbedderError, match="0 vectors for 1 texts"):
         sm.materialize()
+
+
+class _Slotted:
+    __slots__ = ("size",)
+
+    def __init__(self, size):
+        self.size = size
+
+    def __call__(self, text):
+        return text.split()
+
+
+class _Holder:
+    """A callable object that holds whatever it is given."""
+
+    def __init__(self, held):
+        self.held = held
+
+    def __call__(self, text):
+        return text.split()
+
+
+class _Refuses:
+    """Neither its ``repr`` nor its attributes can be read."""
+
+    def __repr__(self):
+        raise NotImplementedError
+
+    __getattr__ = __repr__
+
+
+def _identity(function):
+    return segmenter_identity(FunctionSegmenter(function))
+
+
+@pytest.mark.parametrize(
+    "one, other",
+    [
+        (_Slotted(3), _Slotted(9)),
+        (_Holder({1: "a", "1": "b"}), _Holder({1: "c", "1": "b"})),
+        (_Holder(_Every(3)), _Holder(_Every(9))),
+    ],
+)
+def test_callable_objects_differ_by_what_they_hold(one, other):
+    assert _identity(one) != _identity(other)
+
+
+@pytest.mark.parametrize("held", [Lock, _Refuses, object, lambda: [_Refuses(), Lock()]])
+def test_an_object_that_says_nothing_counts_by_its_type(held):
+    assert _identity(_Holder(held())) == _identity(_Holder(held()))
+
+
+def test_what_a_callable_holds_is_not_written_out():
+    identity = _identity(_Holder(["a password", *range(20_000)]))
+    assert "password" not in identity and len(identity) < 300
+
+
+def test_callables_that_hold_each_other_have_an_identity():
+    linked = [_Holder(None) for _ in range(12)]
+    for one in linked:
+        one.held = [other for other in linked if other is not one]
+    assert len(_identity(linked[0])) < 300
