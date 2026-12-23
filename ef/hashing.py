@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import unicodedata
+from collections.abc import Callable
 from typing import Any
 
 __all__ = ["normalize_text", "canonical_json", "sha256_hex"]
@@ -103,3 +104,17 @@ def sha256_hex(payload: str | bytes) -> str:
     if isinstance(payload, str):
         payload = payload.encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
+
+
+def _callable_identity(fn: Callable[..., Any]) -> str:
+    """A best-effort stable identity string for a plain callable.
+
+    Uses ``module.qualname`` when available. An anonymous ``lambda`` has the
+    qualname ``"<lambda>"`` — distinct lambdas then collide, so a lambda
+    segmenter is *not* safely content-addressable across definitions; pass a
+    named function (or a :class:`~ef.segmenters.Segmenter` with an explicit
+    ``segmenter_id``) when persistence/branching correctness matters.
+    """
+    module = getattr(fn, "__module__", None) or "?"
+    qualname = getattr(fn, "__qualname__", None) or getattr(fn, "__name__", None)
+    return f"{module}.{qualname}" if qualname else repr(fn)

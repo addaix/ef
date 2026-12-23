@@ -658,9 +658,11 @@ def _post_json(
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:  # pragma: no cover - network error path
+    except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:500]
-        raise EmbedderError(f"HTTP {exc.code} from {url}: {detail}") from exc
+        error = EmbedderError(f"HTTP {exc.code} from {url}: {detail}")
+        error.status_code = exc.code  # lets RetryingEmbedder tell a 429 from a 400
+        raise error from exc
 
 
 def _resolve_api_key(api_key: str | None, env_vars: Sequence[str], factory: str) -> str:

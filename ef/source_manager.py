@@ -65,9 +65,12 @@ And the true light path — no ``embedder`` at all, nothing to install beyond
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, MutableMapping
+import re
+from collections.abc import Iterable, Iterator, Mapping, MutableMapping
 from dataclasses import dataclass
 from typing import Any
+
+import numpy as np
 
 from ef.artifact_graph import ArtifactGraph, ArtifactId, producer_spec
 from ef.config import ConfigId, PipelineSpec, config_id
@@ -80,7 +83,8 @@ from ef.corpus import (
 )
 from ef.diagnostics import StalenessReport, diagnose, indexed_state
 from ef.embedder_adapters import as_embedder
-from ef.embedders import Embedder
+from ef.embedders import Embedder, EmbedderError
+from ef.hashing import sha256_hex
 from ef.ops import embed_step, segment_step
 from ef.refresh import (
     RefreshMode,
@@ -109,6 +113,14 @@ __all__ = [
 #: explicit ``embedder`` (``"st:..."``, ``"openai:..."``, …) for neural
 #: semantic quality.
 DEFAULT_EMBEDDER = "hashing"
+
+#: Segments that :meth:`SourceManager.materialize` collects, from as many sources as
+#: it takes, before it embeds them in one call and writes them.
+EMBED_BATCH_SEGMENTS = 1024
+
+#: Longest part of a config name kept in its collection name (Pinecone, the
+#: strictest backend, allows 45 characters and counts each ``_`` twice).
+_MAX_STEM_LENGTH = 20
 
 #: Metadata keys ``ef`` reserves on every ``vd`` document it writes. Provenance
 #: (``source_id`` / ``source_hash`` / ``config_hash`` — the latter two are
@@ -548,10 +560,32 @@ class SourceManager:
         auto-refresh knows to keep it live.
         """
         cfg = self._configs[cid]
-        pipeline = cfg.pipeline
         written = 0
-        source_ids = self.corpus if sources is None else sources
-        for source_id in source_ids:
+        for batch in self._embedded_batches(cfg.pipeline, sources):
+            for source_id, leaf, seg_aid, emb_aid in batch:
+                segments = self.graph.materialize(seg_aid)
+                vectors = self.graph.materialize(emb_aid)
+                for segment, vector in zip(segments, vectors):
+                    self._write_document(
+                        cfg.collection, segment, vector, str(source_id), leaf, cid
+                    )
+                    written += 1
+        self._materialized.add(cid)
+        return written
+
+    def _embedded_batches(
+        self, pipeline: PipelineSpec, sources: Iterable[str] | None
+    ) -> Iterator[list[tuple[Any, str, ArtifactId, ArtifactId]]]:
+        """Segment the sources, embed them in batches, and yield each batch when ready.
+
+        A batch is a list of ``(source_id, leaf, segment artifact, embed artifact)``.
+        It is closed once it has :data:`EMBED_BATCH_SEGMENTS` segments to embed, so
+        a large corpus is written as it goes.
+        """
+        batch: list[tuple[Any, str, ArtifactId, ArtifactId]] = []
+        to_embed: dict[ArtifactId, list[Segment]] = {}
+        n_segments = 0
+        for source_id in self.corpus if sources is None else sources:
             if source_id not in self.corpus:
                 continue  # a `sources` entry no longer in the corpus — skip
             source = self.corpus[source_id]
@@ -573,15 +607,42 @@ class SourceManager:
                     **pipeline.embed.params,
                 )
             )
-            segments = self.graph.materialize(seg_aid)
-            vectors = self.graph.materialize(emb_aid)
-            for segment, vector in zip(segments, vectors):
-                self._write_document(
-                    cfg.collection, segment, vector, str(source_id), leaf, cid
-                )
-                written += 1
-        self._materialized.add(cid)
-        return written
+            batch.append((source_id, leaf, seg_aid, emb_aid))
+            if emb_aid not in self.graph.store and emb_aid not in to_embed:
+                to_embed[emb_aid] = self.graph.materialize(seg_aid)
+                n_segments += len(to_embed[emb_aid])
+            if n_segments >= EMBED_BATCH_SEGMENTS:
+                self._embed_together(pipeline, to_embed)
+                yield batch
+                batch, to_embed, n_segments = [], {}, 0
+        self._embed_together(pipeline, to_embed)
+        yield batch
+
+    def _embed_together(
+        self, pipeline: PipelineSpec, to_embed: Mapping[ArtifactId, list[Segment]]
+    ) -> None:
+        """Embed the segments of several sources in one call; cache each one's vectors.
+
+        The vectors are those :meth:`~ef.artifact_graph.ArtifactGraph.materialize`
+        would have computed source by source, with one embedder call instead of one
+        per source — many short documents then cost a few requests, not thousands.
+        """
+        to_embed = {aid: segments for aid, segments in to_embed.items() if segments}
+        if len(to_embed) < 2:
+            return  # nothing to gain: `materialize` embeds it
+        embed_op = self.graph.ops[pipeline.embed.op]
+        segments = [seg for segs in to_embed.values() for seg in segs]
+        vectors = embed_op(segments, **dict(pipeline.embed.params))
+        if len(vectors) != len(segments):
+            raise EmbedderError(
+                f"The embedder returned {len(vectors)} vectors for {len(segments)} texts"
+            )
+        start = 0
+        for artifact, own_segments in to_embed.items():
+            stop = start + len(own_segments)
+            # a copy, so that a cached source does not keep the whole batch in memory
+            self.graph.store[artifact] = np.array(vectors[start:stop])
+            start = stop
 
     @staticmethod
     def _write_document(
@@ -946,11 +1007,34 @@ class SourceManager:
                     "(or pass a `vd` client / store= to branch configs)."
                 )
             return self._explicit_collection
-        collection_name = f"ef:{name}"
-        try:
-            return self._client.get_collection(collection_name)
-        except KeyError:
-            return self._client.create_collection(collection_name)
+        collection_name = _collection_name(name)
+        for existing_name in (collection_name, f"ef:{name}"):  # the second: up to 0.1.x
+            try:
+                return self._client.get_collection(existing_name)
+            except KeyError:
+                pass
+        return self._client.create_collection(collection_name)
+
+
+def _collection_name(config_name: str) -> str:
+    """The ``vd`` collection name of a config — one that every backend accepts.
+
+    Lowercase ASCII letters, digits and single underscores, starting and ending with
+    a letter or digit. A name that has to be changed for that gets a digest of the
+    original, so two configs never share a collection.
+
+    >>> _collection_name('default')
+    'ef_default'
+    >>> _collection_name('my config').startswith('ef_my_config_')
+    True
+    >>> _collection_name('my config') == _collection_name('my-config')
+    False
+    """
+    stem = re.sub(r"[^a-z0-9]+", "_", config_name.lower()).strip("_")
+    stem = stem[:_MAX_STEM_LENGTH].strip("_")
+    if not stem or stem != config_name:
+        stem = f"{stem}_{sha256_hex(config_name)[:8]}".lstrip("_")
+    return f"ef_{stem}"
 
 
 def _open_store(store: Any) -> tuple[Any, Any]:

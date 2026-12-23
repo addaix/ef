@@ -44,8 +44,9 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from ef.config import TransformSpec, step_params
+from ef.embedder_wrappers import _vector_identity
 from ef.embedders import Embedder
-from ef.hashing import canonical_json
+from ef.hashing import _callable_identity, canonical_json
 from ef.segmenters import (
     FunctionSegmenter,
     RecursiveCharacterSegmenter,
@@ -82,20 +83,6 @@ EMBED_OP_VERSION = "1"
 # ---------------------------------------------------------------------------
 
 
-def _callable_identity(fn: Callable[..., Any]) -> str:
-    """A best-effort stable identity string for a plain callable.
-
-    Uses ``module.qualname`` when available. An anonymous ``lambda`` has the
-    qualname ``"<lambda>"`` — distinct lambdas then collide, so a lambda
-    segmenter is *not* safely content-addressable across definitions; pass a
-    named function (or a :class:`~ef.segmenters.Segmenter` with an explicit
-    ``segmenter_id``) when persistence/branching correctness matters.
-    """
-    module = getattr(fn, "__module__", None) or "?"
-    qualname = getattr(fn, "__qualname__", None) or getattr(fn, "__name__", None)
-    return f"{module}.{qualname}" if qualname else repr(fn)
-
-
 def segmenter_identity(segmenter: Segmenter) -> str:
     """A stable identity string for a segmenter — the content-addressing key.
 
@@ -109,8 +96,12 @@ def segmenter_identity(segmenter: Segmenter) -> str:
     2. a :class:`~ef.segmenters.RecursiveCharacterSegmenter` — identified by its
        config-bearing attributes (``chunk_size`` / ``chunk_overlap`` /
        ``separators`` / ``tokenizer``);
-    3. a :class:`~ef.segmenters.FunctionSegmenter` — by its wrapped callable;
-    4. otherwise the segmenter's own ``__qualname__`` / ``__name__`` / type name.
+    3. a :class:`~ef.segmenters.FunctionSegmenter` — by its wrapped callable and
+       the settings that are not the defaults;
+    4. a segmenter made by :func:`~ef.segmenters.with_overlap`,
+       :func:`~ef.segmenters.hierarchical` or :func:`~ef.segmenters.materialise` —
+       by its settings and the identity of every segmenter it wraps;
+    5. otherwise the segmenter's own ``__qualname__`` / ``__name__`` / type name.
 
     >>> from ef import as_segmenter
     >>> a = segmenter_identity(as_segmenter('recursive', chunk_size=256))
@@ -124,16 +115,28 @@ def segmenter_identity(segmenter: Segmenter) -> str:
     if explicit:
         return str(explicit)
     if isinstance(segmenter, RecursiveCharacterSegmenter):
-        return "recursive-char:" + canonical_json(
-            {
-                "chunk_size": segmenter.chunk_size,
-                "chunk_overlap": segmenter.chunk_overlap,
-                "separators": list(segmenter.separators),
-                "tokenizer": segmenter.tokenizer,
-            }
-        )
+        config = {
+            "chunk_size": segmenter.chunk_size,
+            "chunk_overlap": segmenter.chunk_overlap,
+            "separators": list(segmenter.separators),
+            "tokenizer": segmenter.tokenizer,
+        }
+        if segmenter.chunk_overlap:
+            # The overlap is bounded by `chunk_overlap` since revision 2, so an
+            # index made before it must not be taken for a current one.
+            config["overlap_revision"] = 2
+        return "recursive-char:" + canonical_json(config)
     if isinstance(segmenter, FunctionSegmenter):
-        return "function:" + _callable_identity(segmenter._func)
+        settings = segmenter._non_default_settings()
+        suffix = ":" + canonical_json(settings) if settings else ""
+        return "function:" + _callable_identity(segmenter._func) + suffix
+    wrapping = getattr(segmenter, "_ef_wrapping", None)
+    if wrapping is not None:
+        kind, wrapped, settings = wrapping
+        identities = [segmenter_identity(s) for s in wrapped]
+        if kind == "same":  # changes how the segments are delivered, not the segments
+            return identities[0]
+        return f"{kind}:" + canonical_json({**settings, "of": identities})
     name = getattr(segmenter, "__qualname__", None) or getattr(
         segmenter, "__name__", None
     )
@@ -141,19 +144,23 @@ def segmenter_identity(segmenter: Segmenter) -> str:
 
 
 def embedder_identity(embedder: Embedder) -> str:
-    """The content-addressing identity of an embedder — its ``model_id``.
+    """The content-addressing identity of an embedder — its ``model_id``, and more.
 
-    :attr:`Embedder.model_id <ef.embedders.Embedder.model_id>` already bakes in
-    everything that changes the vector (provider, model, dimensionality), so it
-    *is* the identity — this function just names that fact for symmetry with
-    :func:`segmenter_identity`.
+    :attr:`Embedder.model_id <ef.embedders.Embedder.model_id>` bakes in what
+    changes the vector (provider, model, dimensionality), with one exception: a
+    :class:`~ef.embedder_wrappers.NormalizingEmbedder` keeps the ``model_id`` of
+    the embedder it wraps, though its vectors differ. The identity says so.
 
     >>> from ef import as_embedder
     >>> import numpy as np
     >>> embedder_identity(as_embedder(lambda ts: np.ones((len(ts), 2)), model_id='m@2'))
     'm@2'
+    >>> from ef import NormalizingEmbedder
+    >>> raw = as_embedder(lambda ts: np.ones((len(ts), 2)), model_id='m@2')
+    >>> embedder_identity(NormalizingEmbedder(raw))
+    'm@2+normalized'
     """
-    return embedder.model_id
+    return _vector_identity(embedder)
 
 
 # ---------------------------------------------------------------------------

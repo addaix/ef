@@ -98,7 +98,12 @@ BatchStatus = Literal["pending", "done", "failed"]
 
 
 class EmbedderError(Exception):
-    """Raised for embedder-specific failures (shape mismatch, batch job failure)."""
+    """Raised for embedder-specific failures (shape mismatch, batch job failure).
+
+    ``status_code`` is the HTTP status when a service answered with one, else ``None``.
+    """
+
+    status_code: int | None = None
 
 
 # ---------------------------------------------------------------------------

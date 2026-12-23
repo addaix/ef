@@ -6,6 +6,19 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
+## [Unreleased]
+
+Indexes built by an earlier version are computed again once, for configs that use
+overlapping chunks (the default), a wrapped segmenter, a `FunctionSegmenter` with
+non-default settings, a `NormalizingEmbedder` or a `MultiEmbedder`: `diagnose` reports
+them as misconfigured, and `refresh` or `rebuild` brings them up to date.
+
+- The identity of a segmenter made by `with_overlap`, `hierarchical` or `materialise`, and of a normalizing or routing embedder, includes its settings and what it wraps
+- The overlap between two chunks is never larger than `chunk_overlap`; it is empty when the last piece alone is larger
+- Collections are named with letters, digits and underscores (`ef_default`); a collection stored under the former name (`ef:default`) is still found and used
+- `RetryingEmbedder` retries a 429 or 5xx answer of the Cohere, Voyage and Gemini adapters, and a failed connection
+- `materialize` embeds the segments of many sources in one call
+
 ## [0.1.20] - 2026-06-16
 
 - Use get_embedding_dimension (drop sentence-transformers FutureWarning) ([#33](https://github.com/thorwhalen/ef/pull/33))

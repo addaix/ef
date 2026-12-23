@@ -289,6 +289,17 @@ class FunctionSegmenter(BaseSegmenter):
         self._count_tokens = count_tokens
         self.tokenizer = tokenizer
 
+    def _non_default_settings(self) -> dict[str, Any]:
+        """The settings that change the segments and are not the defaults."""
+        settings: dict[str, Any] = {}
+        if self._pass_doc:
+            settings["pass_doc"] = True
+        if self._count_tokens is None:
+            settings["count_tokens"] = None
+        elif self.tokenizer != APPROX_TOKENIZER:
+            settings["tokenizer"] = self.tokenizer
+        return settings
+
     def __repr__(self) -> str:
         name = getattr(self._func, "__name__", repr(self._func))
         return f"{type(self).__name__}({name})"
@@ -429,8 +440,8 @@ def _overlap_tail(
     """Trailing pieces of ``current`` to seed the next chunk's overlap.
 
     Returns at most ``len(current) - 1`` pieces (always leaving the next chunk
-    strictly ahead of this one, so merging cannot stall) totalling roughly
-    ``chunk_overlap`` tokens.
+    strictly ahead of this one, so merging cannot stall) totalling at most
+    ``chunk_overlap`` tokens — none when the last piece alone is larger.
     """
     if chunk_overlap <= 0 or len(current) <= 1:
         return [], 0
@@ -440,7 +451,7 @@ def _overlap_tail(
         if len(tail) >= len(current) - 1:
             break
         piece_tokens = count_tokens(piece[0])
-        if tail and tail_tokens + piece_tokens > chunk_overlap:
+        if tail_tokens + piece_tokens > chunk_overlap:
             break
         tail.insert(0, piece)
         tail_tokens += piece_tokens
@@ -590,6 +601,12 @@ def with_overlap(
             yield updated
 
     overlapping._ef_segmenter = True  # type: ignore[attr-defined]
+    # What ops.segmenter_identity names it by: (kind, wrapped segmenters, settings)
+    overlapping._ef_wrapping = (  # type: ignore[attr-defined]
+        "overlap",
+        [segmenter],
+        {"n_chars": n_chars, "tokenizer": tokenizer},
+    )
     return overlapping
 
 
@@ -632,6 +649,11 @@ def hierarchical(segmenters: Sequence[Any], /) -> Segmenter:
             level = next_level
 
     hierarchical_segmenter._ef_segmenter = True  # type: ignore[attr-defined]
+    hierarchical_segmenter._ef_wrapping = (  # type: ignore[attr-defined]
+        "hierarchical",
+        resolved,
+        {},
+    )
     return hierarchical_segmenter
 
 
@@ -660,5 +682,6 @@ def materialise(x: Any) -> Any:
             return list(x(doc))
 
         materialised._ef_segmenter = True  # type: ignore[attr-defined]
+        materialised._ef_wrapping = ("same", [x], {})  # type: ignore[attr-defined]
         return materialised
     return list(x)
