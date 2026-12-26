@@ -343,3 +343,111 @@ def test_a_recreated_collection_keeps_its_name_and_metric():
     sm.materialize()
     assert list(client.list_collections()) == ["ef_default"]
     assert client.get_collection("ef_default").metric == "dot"
+
+
+@pytest.mark.parametrize("width", [16, 8])
+@pytest.mark.parametrize("moving", ["x", "y"])
+def test_a_replaced_config_is_forgotten_also_when_another_name_joins(width, moving):
+    second = _embedder(width, name="second")
+    sm = _two_sources()
+    sm.register_config("x", segmenter="lines", embedder=_embedder(16))
+    sm.materialize("x")
+    for name in ("x", "y"):
+        sm.register_config(name, embedder=second)
+    sm.register_config(moving, embedder=second if moving == "x" else _embedder(4))
+    sm.materialize("x")
+    assert not sm.diagnose("x")
+    assert len(sm.searchable("x").collection) == 2
+
+
+def test_a_width_that_is_refused_deletes_nothing():
+    client = vd.connect("memory")
+    SourceManager({"z": "zeta"}, embedder=_embedder(16, "other"), store=client).materialize()
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(16), store=client)
+    sm.materialize()
+    sm.register_config("default", embedder=_embedder(8))
+    with pytest.raises(ValueError, match="dimension"):
+        sm.materialize()
+    assert _texts(sm.searchable().collection) == ["alpha", "zeta"]
+    sm.refresh()
+    assert not sm.diagnose()
+
+
+def test_a_failure_in_a_later_batch_loses_nothing(monkeypatch):
+    monkeypatch.setattr("ef.source_manager.EMBED_BATCH_SEGMENTS", 1)
+    corpus = {str(i): f"text {i}" for i in range(4)}
+    sm = SourceManager(corpus, embedder=_embedder())
+    sm.materialize()
+    calls = []
+
+    def fails_after_one(texts):
+        calls.append(texts)
+        if len(calls) == 2:
+            raise RuntimeError("no service")
+        return _counts(list(texts), width=16)
+
+    sm.register_config("default", embedder=as_embedder(fails_after_one, model_id="f@16"))
+    with pytest.raises(RuntimeError, match="no service"):
+        sm.materialize()
+    assert _texts(sm.searchable().collection) == sorted(corpus.values())
+    sm.materialize()
+    assert not sm.diagnose()
+
+
+def _failing_write(monkeypatch, *, at):
+    write, calls = SourceManager._write_document, []
+
+    def failing(*args):
+        calls.append(args)
+        if len(calls) >= at:
+            raise RuntimeError("not about the width")
+        write(*args)
+
+    monkeypatch.setattr(SourceManager, "_write_document", staticmethod(failing))
+
+
+@pytest.mark.parametrize("at", [1, 2])
+def test_a_collection_is_not_created_again_for_any_other_error(monkeypatch, at):
+    client = vd.connect("memory")
+    collection = client.create_collection("ef_default")
+    sm = SourceManager(["alpha", "beta"], embedder=_embedder(), store=client)
+    _failing_write(monkeypatch, at=at)
+    with pytest.raises(RuntimeError, match="not about the width"):
+        sm.materialize()
+    assert sm.searchable().collection is collection
+    assert len(collection) == at - 1
+
+
+def test_a_collection_of_the_caller_is_never_created_again():
+    collection = vd.connect("memory").create_collection("mine")
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(16), store=collection)
+    sm.materialize()
+    del sm.corpus["a"]
+    sm.refresh()
+    again = SourceManager({"b": "beta"}, embedder=_embedder(8), store=collection)
+    with pytest.raises(ValueError, match="dimension"):
+        again.materialize()
+
+
+def test_back_to_a_pipeline_keeps_its_documents():
+    first, corpus = _embedder(name="first"), {"a": "alpha", "b": "beta"}
+    sm = SourceManager(corpus, embedder=first)
+    sm.materialize()
+    sm.register_config("default", embedder=_embedder(name="second"))
+    sm.register_config("default", embedder=first)
+    sm.materialize(sources=["a"])
+    assert not sm.diagnose()
+
+
+def test_every_config_that_had_the_name_is_replaced():
+    sm = SourceManager({"a": "one\ntwo"}, segmenter="lines", embedder=_embedder())
+    sm.materialize()
+    for name in ("second", "third"):
+        sm.register_config("default", embedder=_embedder(name=name))
+    sm.materialize()
+    assert _texts(sm.searchable().collection) == ["one\ntwo"]
+
+
+def test_a_search_result_does_not_show_the_key_of_the_index():
+    idx = ingest(["alpha"], embedder=_embedder())
+    assert "ef_segment_id" not in (idx.search("alpha")[0].segment.get("metadata") or {})

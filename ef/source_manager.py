@@ -447,15 +447,13 @@ class SearchableCorpus:
 class _Config:
     """A registered config: its pipeline spec, its embedder, its ``vd`` collection.
 
-    ``name`` is the one whose collection it is, when several names have this pipeline;
-    ``replaced`` are the configs that had the name before, in this manager.
+    ``name`` is the one whose collection it is, when several names have this pipeline.
     """
 
     name: str
     pipeline: PipelineSpec
     embedder: Embedder
     collection: Any
-    replaced: frozenset[ConfigId] = frozenset()
 
 
 class SourceManager:
@@ -525,6 +523,8 @@ class SourceManager:
         self._client, self._explicit_collection = _open_store(store)
         self._configs: dict[ConfigId, _Config] = {}
         self._names: dict[str, ConfigId] = {}
+        # by name: the configs it had before, whose documents its collection may hold
+        self._replaced: dict[str, set[ConfigId]] = {}
         self._default_config: ConfigId | None = None
         #: Configs that have been materialized at least once — auto-refresh
         #: only touches these (a never-indexed config is filled by materialize).
@@ -566,8 +566,8 @@ class SourceManager:
         environment variable. Ignored for key-less embedders.
 
         Re-registering the same ``name`` with another pipeline replaces it: the
-        former config is forgotten, and :meth:`materialize` deletes its documents once
-        it has the first new vectors. Until then :meth:`diagnose` reports them as
+        former config is forgotten, and :meth:`materialize` deletes its documents when
+        it has written the new ones. Until then :meth:`diagnose` reports them as
         ``misconfigured``. Two configs that resolve to the same
         :class:`~ef.config.PipelineSpec` share one :class:`~ef.config.ConfigId`
         (and one collection).
@@ -591,15 +591,13 @@ class SourceManager:
         self.graph.register_op(emb_spec.op, emb_fn)
         collection = self._collection_for(name, cid)
         former_cid = self._names.get(name)
-        replaced: frozenset[ConfigId] = frozenset()
-        if former_cid is not None:
-            replaced = (self._configs[former_cid].replaced | {former_cid}) - {cid}
         self._names[name] = cid
         if former_cid is not None and former_cid != cid:
+            replaced = self._replaced.setdefault(name, set())
+            replaced.add(former_cid)
+            replaced.discard(cid)
             self._leave(name, former_cid)
-        self._configs[cid] = _Config(
-            name, pipeline, embedder_obj, collection, replaced=replaced
-        )
+        self._configs[cid] = _Config(name, pipeline, embedder_obj, collection)
         if name == "default":
             self._default_config = cid
         return cid
@@ -620,8 +618,14 @@ class SourceManager:
         (a cache hit if already computed — so a shared segment step runs once
         across configs), and every ``(segment, vector)`` pair is written into
         the config's ``vd`` collection. Idempotent: re-materializing rewrites
-        identical documents. When the config replaced another under its name, the
-        documents of that one are deleted, those of every source. Documents of a config
+        identical documents. It does not look for documents to remove, such as those of
+        a source that was renamed or of a line that is gone: :meth:`refresh` does.
+
+        The exception is a config that replaced another under its name: the documents of
+        that one are deleted, those of every source, when the new ones are written. An
+        index that holds nothing else, and has vectors of another width, is created
+        again, before the first new one; of its settings, the name and the metric stay,
+        and a :meth:`searchable` taken before no longer reads it. Documents of a config
         that this manager never had under the name are left for :meth:`refresh`.
 
         Args:
@@ -663,29 +667,34 @@ class SourceManager:
         auto-refresh knows to keep it live.
         """
         cfg = self._configs[cid]
+        replaced = self._replaced.get(cfg.name, set()) if drop_replaced else set()
+        was_empty = not len(cfg.collection)
         written = 0
         for batch in self._source_batches(cfg.pipeline, sources):
             for entry, vectors in self._embedded(cfg.pipeline, batch):
-                if entry.segments and not written:
-                    if drop_replaced:
-                        self._delete_replaced(cfg)
-                    was_empty = not len(cfg.collection)
                 segments = _indexed_segments(entry.source_id, entry.segments)
                 for own, segment, vector in zip(entry.segments, segments, vectors):
                     document = (segment, vector, entry.source_id, entry.leaf, cid)
                     try:
                         self._write_document(cfg.collection, *document)
                     except Exception:
-                        if written or not was_empty or self._client is None:
+                        if written or not self._wants_another_width(
+                            cfg.collection, vector, disposable=replaced
+                        ):
                             raise
-                        # an emptied collection may still want its former width
                         self._recreate_collection(cfg)
+                        was_empty = True
                         self._write_document(cfg.collection, *document)
                     if not was_empty:
                         _drop_former_document(
                             cfg.collection, own["id"], entry.source_id
                         )
                     written += 1
+        if written and replaced:
+            for doc_id, config_hash in _config_hashes(cfg.collection):
+                if config_hash in replaced:
+                    del cfg.collection[doc_id]
+            del self._replaced[cfg.name]
         self._materialized.add(cid)
         return written
 
@@ -1162,21 +1171,35 @@ class SourceManager:
                 self._configs[cid],
                 name=other,
                 collection=self._collection_for(other, cid),
-                replaced=frozenset(),
             )
 
-    @staticmethod
-    def _delete_replaced(cfg: _Config) -> None:
-        """Delete the documents of the configs that ``cfg`` replaced under its name."""
-        if cfg.replaced:
-            for doc_id in list(cfg.collection):
-                metadata = getattr(cfg.collection[doc_id], "metadata", None) or {}
-                if metadata.get("config_hash") in cfg.replaced:
-                    del cfg.collection[doc_id]
-            cfg.replaced = frozenset()
+    def _wants_another_width(
+        self, collection: Any, vector: Any, *, disposable: set[ConfigId]
+    ) -> bool:
+        """Whether ``collection`` refuses ``vector`` itself, and may be created again.
+
+        It may when it is ours and holds only documents of the ``disposable`` configs. A
+        document with nothing but the vector tells a refused width from any other error.
+        """
+        from vd import Document
+
+        if self._client is None or any(
+            config_hash not in disposable
+            for _, config_hash in _config_hashes(collection)
+        ):
+            return False
+        probe = Document(
+            id="ef-probe", text="", vector=_as_floats(vector), metadata={"probe": True}
+        )
+        try:
+            collection[probe.id] = probe
+        except Exception:
+            return True
+        del collection[probe.id]
+        return False
 
     def _recreate_collection(self, cfg: _Config) -> None:
-        """Create a config's empty collection again, so that it takes any width."""
+        """Create a config's collection again, empty, so that it takes any width."""
         name = cfg.collection.name
         metric = getattr(cfg.collection, "metric", None)
         options = {} if metric is None else {"metric": metric}
@@ -1200,6 +1223,13 @@ class SourceManager:
             except KeyError:
                 pass
         return self._client.create_collection(collection_name)
+
+
+def _config_hashes(collection: Any) -> Iterator[tuple[str, ConfigId | None]]:
+    """Each document id of ``collection``, with the config that its document records."""
+    for doc_id in list(collection):
+        metadata = getattr(collection[doc_id], "metadata", None) or {}
+        yield doc_id, metadata.get("config_hash")
 
 
 def _collection_name(config_name: str) -> str:
