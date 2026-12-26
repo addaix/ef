@@ -68,7 +68,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Iterator, Mapping, MutableMapping
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -82,10 +82,15 @@ from ef.corpus import (
     as_corpus,
     content_hash,
 )
-from ef.diagnostics import StalenessReport, diagnose, indexed_state
+from ef.diagnostics import (
+    SEGMENT_ID_KEY,
+    StalenessReport,
+    diagnose,
+    indexed_state,
+)
 from ef.embedder_adapters import as_embedder
 from ef.embedders import Embedder, EmbedderError
-from ef.hashing import sha256_hex
+from ef.hashing import canonical_json, sha256_hex
 from ef.ops import embed_step, segment_step
 from ef.refresh import (
     RefreshMode,
@@ -96,7 +101,7 @@ from ef.refresh import (
     refresh_on_change,
 )
 from ef.segmenter_adapters import as_segmenter
-from ef.segments import Segment, make_segment
+from ef.segments import Segment, make_segment, segment_id
 
 __all__ = [
     "DEFAULT_EMBEDDER",
@@ -136,6 +141,7 @@ _RESERVED_METADATA_KEYS = (
     "source_id",
     "source_hash",
     "config_hash",
+    SEGMENT_ID_KEY,
 )
 _PROMOTED_SEGMENT_FIELDS = ("parent_id", "index", "start", "end", "tokens")
 
@@ -257,6 +263,69 @@ def _coerce_embedder(embedder: Any, *, api_key: str | None = None) -> Embedder:
     return as_embedder(embedder)
 
 
+def _indexed_segments(source_id: str, segments: list[Segment]) -> list[Segment]:
+    """``segments`` as an index holds them: one id per source, place and segment.
+
+    A segment's own id tells its content only, so two sources with a common piece (a
+    footer, a licence), or one source that repeats a piece, would share a document.
+
+    A ``parent_id`` that names a segment of the same source follows it to its new id
+    (the first one, when the source repeats the parent). An id that the segmenter chose
+    itself, rather than derived from the content, is kept as ``metadata["segment_id"]``.
+
+    >>> footer = make_segment('All rights reserved.')
+    >>> indexed = _indexed_segments('a', [footer] * 2) + _indexed_segments('b', [footer])
+    >>> len({segment['id'] for segment in indexed})
+    3
+    """
+    ids = [
+        sha256_hex(canonical_json([source_id, position, segment["id"]]))
+        for position, segment in enumerate(segments)
+    ]
+    new_id: dict[str, str] = {}
+    for segment, index_id in zip(segments, ids):
+        new_id.setdefault(segment["id"], index_id)
+
+    def indexed(segment: Segment, index_id: str) -> Segment:
+        own_id, metadata = segment["id"], dict(segment.get("metadata") or {})
+        if own_id not in (
+            segment_id(segment["text"]),
+            segment_id(segment["text"], metadata),
+        ):
+            metadata.setdefault("segment_id", own_id)
+        metadata[SEGMENT_ID_KEY] = own_id
+        out: Segment = {**segment, "id": index_id, "metadata": metadata}
+        if "parent_id" in segment:
+            parent_id = segment["parent_id"]
+            out["parent_id"] = new_id.get(parent_id, parent_id)
+        return out
+
+    return [indexed(segment, index_id) for segment, index_id in zip(segments, ids)]
+
+
+def _drop_former_document(collection: Any, own_id: str, source_id: str) -> None:
+    """Delete the document an earlier version of ``ef`` wrote for a segment of a source.
+
+    It was stored under the segment's own id. When it is another source's document, it
+    stays: it may be the only copy that source has.
+    """
+    if own_id not in collection:
+        return
+    metadata = getattr(collection[own_id], "metadata", None) or {}
+    if metadata.get("source_id") == source_id and SEGMENT_ID_KEY not in metadata:
+        del collection[own_id]
+
+
+def _vector_width(collection: Any) -> int | None:
+    """The width of the vectors in ``collection`` — ``None`` when it holds none."""
+    for doc_id in collection:
+        vector = getattr(collection[doc_id], "vector", None)
+        if vector is not None:
+            return len(vector)
+        break
+    return getattr(collection, "dimension", None)
+
+
 def _doc_metadata(
     segment: Segment, *, source_id: str, source_hash: str, config_hash: ConfigId
 ) -> dict[str, Any]:
@@ -278,6 +347,7 @@ def _hit_from_result(result: Mapping[str, Any]) -> SearchHit:
     source_id = meta.pop("source_id", None)
     meta.pop("source_hash", None)
     meta.pop("config_hash", None)
+    meta.pop(SEGMENT_ID_KEY, None)
     promoted = {k: meta.pop(k) for k in _PROMOTED_SEGMENT_FIELDS if k in meta}
     segment = make_segment(
         result["text"], id=result["id"], metadata=meta or None, **promoted
@@ -380,12 +450,19 @@ class SearchableCorpus:
 
 @dataclass
 class _Config:
-    """A registered config: its pipeline spec, its embedder, its ``vd`` collection."""
+    """A registered config: its pipeline spec, its embedder, its ``vd`` collection.
 
-    name: str
+    ``replaced`` is the config whose documents the collection still holds, when this one
+    took its name; ``former_width`` the width of the vectors deleted from it, until new
+    ones are written.
+    """
+
     pipeline: PipelineSpec
     embedder: Embedder
     collection: Any
+    collection_name: str
+    replaced: ConfigId | None = None
+    former_width: int | None = None
 
 
 class SourceManager:
@@ -495,9 +572,13 @@ class SourceManager:
         the key is forwarded to that adapter instead of relying on a server
         environment variable. Ignored for key-less embedders.
 
-        Re-registering the same ``name`` replaces it. Two configs that resolve
-        to the same :class:`~ef.config.PipelineSpec` share one
-        :class:`~ef.config.ConfigId` (and one collection).
+        Re-registering the same ``name`` with another pipeline replaces it: the
+        former config is forgotten, and its documents leave the collection when the
+        new one writes its first (:meth:`materialize`), or as :meth:`refresh` and
+        :meth:`rebuild` say. Until then :meth:`diagnose` reports them as
+        ``misconfigured``. Two configs that resolve to the same
+        :class:`~ef.config.PipelineSpec` share one :class:`~ef.config.ConfigId`
+        (and, once it is indexed, one collection).
 
         >>> import numpy as np
         >>> from ef import as_embedder
@@ -516,11 +597,12 @@ class SourceManager:
         cid = config_id(pipeline)
         self.graph.register_op(seg_spec.op, seg_fn)
         self.graph.register_op(emb_spec.op, emb_fn)
-        collection = self._collection_for(name, cid)
-        self._configs[cid] = _Config(
-            name=name, pipeline=pipeline, embedder=embedder_obj, collection=collection
-        )
+        self._configs[cid] = self._config_for(name, cid, pipeline, embedder_obj)
+        former_cid = self._names.get(name)
         self._names[name] = cid
+        if former_cid is not None and former_cid not in self._names.values():
+            del self._configs[former_cid]
+            self._materialized.discard(former_cid)
         if name == "default":
             self._default_config = cid
         return cid
@@ -541,7 +623,8 @@ class SourceManager:
         (a cache hit if already computed — so a shared segment step runs once
         across configs), and every ``(segment, vector)`` pair is written into
         the config's ``vd`` collection. Idempotent: re-materializing rewrites
-        identical documents.
+        identical documents. When the config replaced another under its name, the
+        documents of that one are deleted first, those of every source.
 
         Args:
             config: the config to index — a name, a :class:`~ef.config.ConfigId`,
@@ -579,7 +662,15 @@ class SourceManager:
         written = 0
         for batch in self._source_batches(cfg.pipeline, sources):
             for entry, vectors in self._embedded(cfg.pipeline, batch):
-                for segment, vector in zip(entry.segments, vectors):
+                if not written and entry.segments:
+                    self._make_room(cfg, width=len(vectors[0]))
+                    had_documents = len(cfg.collection) > 0
+                segments = _indexed_segments(entry.source_id, entry.segments)
+                for own, segment, vector in zip(entry.segments, segments, vectors):
+                    if had_documents:
+                        _drop_former_document(
+                            cfg.collection, own["id"], entry.source_id
+                        )
                     self._write_document(
                         cfg.collection,
                         segment,
@@ -800,6 +891,9 @@ class SourceManager:
         indexed = indexed_state(cfg.collection)
         plan = plan_refresh(report, mode=mode, scope=sources)
 
+        cfg.replaced = None  # what is left of it is for the plan to say
+        if plan.to_delete:
+            cfg.former_width = _vector_width(cfg.collection)
         documents_removed = delete_source_documents(
             cfg.collection, indexed, plan.to_delete
         )
@@ -838,11 +932,7 @@ class SourceManager:
             a :class:`~ef.refresh.RefreshReport`.
         """
         cid = self._resolve_config(config)
-        cfg = self._configs[cid]
-        documents_removed = 0
-        for doc_id in list(cfg.collection):
-            del cfg.collection[doc_id]
-            documents_removed += 1
+        documents_removed = self._empty(self._configs[cid])
         documents_written = self._materialize_config(cid)
         artifacts_removed = prune_dead_leaves(self.graph, self._live_leaves())
         return RefreshReport(
@@ -1051,8 +1141,49 @@ class SourceManager:
             return self._names[config]
         raise KeyError(f"Unknown config {config!r}. Registered: {sorted(self._names)}.")
 
-    def _collection_for(self, name: str, cid: ConfigId) -> Any:
-        """Get or create the ``vd`` collection backing config ``cid``."""
+    def _config_for(
+        self, name: str, cid: ConfigId, pipeline: PipelineSpec, embedder: Embedder
+    ) -> _Config:
+        """The entry of config ``cid`` registered as ``name``, with its collection."""
+        former_cid = self._names.get(name)
+        same = self._configs.get(cid)
+        if same is not None and (former_cid == cid or len(same.collection)):
+            return replace(same, embedder=embedder)
+        collection, collection_name = self._collection_for(name, cid)
+        replaced = None
+        former = None if former_cid is None else self._configs[former_cid]
+        if former is not None and former.collection_name == collection_name:
+            holds = former.replaced or former_cid
+            replaced = None if holds == cid else holds
+        return _Config(pipeline, embedder, collection, collection_name, replaced)
+
+    def _empty(self, cfg: _Config) -> int:
+        """Delete every document of a config's collection — return the count."""
+        cfg.former_width = _vector_width(cfg.collection)
+        cfg.replaced = None
+        doc_ids = list(cfg.collection)
+        for doc_id in doc_ids:
+            del cfg.collection[doc_id]
+        return len(doc_ids)
+
+    def _make_room(self, cfg: _Config, *, width: int) -> None:
+        """Ready a config's collection for its first vector, which is ``width`` wide.
+
+        Deletes the documents of the config it replaced. A collection emptied by
+        ``ef`` takes no vectors of another width, so it is then created again.
+        """
+        if cfg.replaced is not None:
+            self._empty(cfg)
+        former_width, cfg.former_width = cfg.former_width, None
+        if former_width in (None, width) or self._client is None or len(cfg.collection):
+            return
+        metric = getattr(cfg.collection, "metric", None)
+        options = {} if metric is None else {"metric": metric}
+        self._client.delete_collection(cfg.collection_name)
+        cfg.collection = self._client.create_collection(cfg.collection_name, **options)
+
+    def _collection_for(self, name: str, cid: ConfigId) -> tuple[Any, str]:
+        """Get or create the ``vd`` collection backing config ``cid``, and its name."""
         if self._explicit_collection is not None:
             if self._configs and cid not in self._configs:
                 raise ValueError(
@@ -1060,14 +1191,23 @@ class SourceManager:
                     "which holds one config's vectors; register only one config "
                     "(or pass a `vd` client / store= to branch configs)."
                 )
-            return self._explicit_collection
-        collection_name = _collection_name(name)
-        for existing_name in (collection_name, f"ef:{name}"):  # the second: up to 0.1.x
+            return self._explicit_collection, ""
+        in_use = {
+            self._configs[other_cid].collection_name
+            for other_name, other_cid in self._names.items()
+            if other_name != name
+        }
+        names = [_collection_name(name), f"ef:{name}"]  # the second: up to 0.1.x
+        if in_use.intersection(
+            names
+        ):  # by a config that had this name, and has another
+            names = [_collection_name(f"{name}@{cid}")]
+        for existing_name in names:
             try:
-                return self._client.get_collection(existing_name)
+                return self._client.get_collection(existing_name), existing_name
             except KeyError:
                 pass
-        return self._client.create_collection(collection_name)
+        return self._client.create_collection(names[0]), names[0]
 
 
 def _collection_name(config_name: str) -> str:
