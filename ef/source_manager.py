@@ -1176,20 +1176,26 @@ class SourceManager:
     def _wants_another_width(
         self, collection: Any, vector: Any, *, disposable: set[ConfigId]
     ) -> bool:
-        """Whether ``collection`` refuses ``vector`` itself, and may be created again.
+        """Whether ``collection`` refuses the width of ``vector``, and may be created again.
 
         It may when it is ours and holds only documents of the ``disposable`` configs. A
-        document with nothing but the vector tells a refused width from any other error.
+        document with nothing but a plain vector of that width tells a refused width from
+        any other error, such as a value that the collection does not take.
         """
         from vd import Document
 
-        if self._client is None or any(
-            config_hash not in disposable
-            for _, config_hash in _config_hashes(collection)
+        width = len(_as_floats(vector))
+        if (
+            not width
+            or self._client is None
+            or any(
+                config_hash not in disposable
+                for _, config_hash in _config_hashes(collection)
+            )
         ):
             return False
         probe = Document(
-            id="ef-probe", text="", vector=_as_floats(vector), metadata={"probe": True}
+            id="ef-probe", text="", vector=[1.0] * width, metadata={"probe": True}
         )
         try:
             collection[probe.id] = probe

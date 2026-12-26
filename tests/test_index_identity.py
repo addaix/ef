@@ -451,3 +451,43 @@ def test_every_config_that_had_the_name_is_replaced():
 def test_a_search_result_does_not_show_the_key_of_the_index():
     idx = ingest(["alpha"], embedder=_embedder())
     assert "ef_segment_id" not in (idx.search("alpha")[0].segment.get("metadata") or {})
+
+
+@pytest.mark.parametrize("bad", [float("nan"), None])
+def test_vectors_that_are_refused_for_their_values_delete_nothing(monkeypatch, bad):
+    sm = SourceManager(["alpha", "beta"], embedder=_embedder())
+    sm.materialize()
+    collection = sm.searchable().collection
+    write = type(collection).__setitem__
+
+    def finite_only(self, key, document):
+        if not len(document.vector) or not np.isfinite(document.vector).all():
+            raise RuntimeError("not a vector")
+        write(self, key, document)
+
+    monkeypatch.setattr(type(collection), "__setitem__", finite_only)
+    width = 0 if bad is None else 16
+    broken = as_embedder(lambda ts: np.full((len(ts), width), bad or 0.0), model_id="b@16")
+    sm.register_config("default", embedder=broken)
+    with pytest.raises(RuntimeError, match="not a vector"):
+        sm.materialize()
+    assert sm.searchable().collection is collection
+    assert _texts(collection) == ["alpha", "beta"]
+
+
+def test_documents_of_another_origin_stay_when_a_config_is_replaced():
+    client = vd.connect("memory")
+    SourceManager({"z": "zeta"}, embedder=_embedder(name="other"), store=client).materialize()
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(name="first"), store=client)
+    sm.materialize()
+    sm.register_config("default", segmenter="lines", embedder=_embedder(name="second"))
+    sm.materialize()
+    assert _texts(sm.searchable().collection) == ["alpha", "zeta"]
+
+
+def test_nothing_written_deletes_nothing():
+    sm = SourceManager(["alpha", "beta"], embedder=_embedder(name="first"))
+    sm.materialize()
+    sm.register_config("default", embedder=_embedder(name="second"))
+    sm.materialize(sources=[])
+    assert _texts(sm.searchable().collection) == ["alpha", "beta"]
