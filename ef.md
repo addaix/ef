@@ -1,4 +1,4 @@
-> built 2026-12-23 18:19 UTC from 85b90a2 (main) · ef 0.1.30. Details: build_info.json
+> built 2026-12-26 03:42 UTC from 60312e0 (main) · ef 0.1.31. Details: build_info.json
 
 # index.html.md
 
@@ -108,9 +108,7 @@ so a second embedder or segmenter re-uses everything upstream of it.
 from ef import SourceManager
 
 manager = SourceManager(corpus)  # store= takes a vd backend's name or a vd client
-manager.register_config(
-    segmenter="recursive", embedder="openai:text-embedding-3-small"
-)
+manager.register_config(segmenter="recursive", embedder="openai:text-embedding-3-small")
 manager.materialize()
 index = manager.searchable()
 ```
@@ -472,7 +470,7 @@ Example — wrap a plain function and embed two strings:
 | [`SourceManager`](_autosummary/ef.html.md#ef.SourceManager)([corpus, segmenter, embedder, ...])  | The heavy search facade — multi-config corpus indexing over one corpus.                                                   |
 | [`SearchHit`](_autosummary/ef.html.md#ef.SearchHit)(segment, score[, source_id])             | One ranked search result — a [`Segment`](_autosummary/ef.segments.html.md#ef.segments.Segment) and its score.  |
 | [`StalenessReport`](_autosummary/ef.html.md#ef.StalenessReport)(config[, orphan, missing, ...])    | The four staleness conditions of one config — what [`diagnose()`](_autosummary/ef.html.md#ef.diagnose) returns.   |
-| [`IndexedSource`](_autosummary/ef.html.md#ef.IndexedSource)(source_id, doc_ids, ...)             | The provenance a `vd` collection records for one source document.                                                         |
+| [`IndexedSource`](_autosummary/ef.html.md#ef.IndexedSource)(source_id, doc_ids, ...[, ...])      | The provenance a `vd` collection records for one source document.                                                         |
 | [`RefreshReport`](_autosummary/ef.html.md#ef.RefreshReport)(config, mode[, added, ...])          | The outcome of a refresh — what [`SourceManager.refresh()`](_autosummary/ef.html.md#ef.SourceManager.refresh) returns.         |
 | [`RefreshPlan`](_autosummary/ef.html.md#ef.RefreshPlan)([to_materialize, to_delete])           | What a refresh will do — [`plan_refresh()`](_autosummary/ef.html.md#ef.plan_refresh)'s output.                        |
 | [`RetrievalEvalReport`](_autosummary/ef.html.md#ef.RetrievalEvalReport)(metrics, per_query, ...)       | The outcome of [`evaluate_retrieval()`](_autosummary/ef.html.md#ef.evaluate_retrieval) — metrics over a query set.          |
@@ -1429,7 +1427,7 @@ True
 True
 ```
 
-### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes)
+### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1469,6 +1467,14 @@ likewise the distinct `config_hash` values.
 
 * **Type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### former_ids
+
+whether a document has the id that `ef` 0.1.31 or earlier gave
+it, which sources with a common piece shared: pieces may be missing.
+
+* **Type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### *class* ef.InstructionEmbedder(inner, `*`, query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
 
@@ -2277,7 +2283,15 @@ its `segment` and `embed` artifacts are [`materialize()`](_autosummary/ef.artifa
 (a cache hit if already computed — so a shared segment step runs once
 across configs), and every `(segment, vector)` pair is written into
 the config’s `vd` collection. Idempotent: re-materializing rewrites
-identical documents.
+identical documents. It does not look for documents to remove, such as those of
+a source that was renamed or of a line that is gone: [`refresh()`](_autosummary/ef.refresh.html.md#module-ef.refresh) does.
+
+The exception is a config that replaced another under its name: the documents of
+that one are deleted, those of every source, when the new ones are written. An
+index that holds nothing else, and has vectors of another width, is created
+again, before the first new one; of its settings, the name and the metric stay,
+and a [`searchable()`](_autosummary/ef.html.md#ef.SourceManager.searchable) taken before no longer reads it. Documents of a config
+that this manager never had under the name are left for [`refresh()`](_autosummary/ef.refresh.html.md#module-ef.refresh).
 
 * **Parameters:**
   * **config** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – the config to index — a name, a [`ConfigId`](_autosummary/ef.config.html.md#ef.config.ConfigId),
@@ -2373,9 +2387,12 @@ and `embedder` is a hosted-API provider spec (`"openai:…"` etc.),
 the key is forwarded to that adapter instead of relying on a server
 environment variable. Ignored for key-less embedders.
 
-Re-registering the same `name` replaces it. Two configs that resolve
-to the same [`PipelineSpec`](_autosummary/ef.config.html.md#ef.config.PipelineSpec) share one
-[`ConfigId`](_autosummary/ef.config.html.md#ef.config.ConfigId) (and one collection).
+Re-registering the same `name` with another pipeline replaces it: the
+former config is forgotten, and [`materialize()`](_autosummary/ef.html.md#ef.SourceManager.materialize) deletes its documents when
+it has written the new ones. Until then [`diagnose()`](_autosummary/ef.html.md#ef.diagnose) reports them as
+`misconfigured`. Two configs that resolve to the same
+[`PipelineSpec`](_autosummary/ef.config.html.md#ef.config.PipelineSpec) share one [`ConfigId`](_autosummary/ef.config.html.md#ef.config.ConfigId)
+(and one collection).
 
 ```pycon
 >>> import numpy as np
@@ -3011,7 +3028,8 @@ exactly the buckets it belongs in:
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
 - **stale** — in both, but the recorded `source_hash` ≠ the current one;
-- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`;
+- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
+  written by a version of `ef` in which sources could share a document;
 - **fresh** — in both, content current and config matching.
 
 * **Parameters:**
@@ -5583,11 +5601,11 @@ True
 
 ### Classes
 
-| [`IndexedSource`](_autosummary/ef.diagnostics.html.md#ef.diagnostics.IndexedSource)(source_id, doc_ids, ...)          | The provenance a `vd` collection records for one source document.                                                       |
+| [`IndexedSource`](_autosummary/ef.diagnostics.html.md#ef.diagnostics.IndexedSource)(source_id, doc_ids, ...[, ...])   | The provenance a `vd` collection records for one source document.                                                       |
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | [`StalenessReport`](_autosummary/ef.diagnostics.html.md#ef.diagnostics.StalenessReport)(config[, orphan, missing, ...]) | The four staleness conditions of one config — what [`diagnose()`](_autosummary/ef.diagnostics.html.md#ef.diagnostics.diagnose) returns. |
 
-### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes)
+### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -5627,6 +5645,14 @@ likewise the distinct `config_hash` values.
 
 * **Type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### former_ids
+
+whether a document has the id that `ef` 0.1.31 or earlier gave
+it, which sources with a common piece shared: pieces may be missing.
+
+* **Type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### *class* ef.diagnostics.StalenessReport(config, orphan=(), missing=(), stale=(), misconfigured=(), fresh=())
 
@@ -5688,7 +5714,8 @@ exactly the buckets it belongs in:
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
 - **stale** — in both, but the recorded `source_hash` ≠ the current one;
-- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`;
+- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
+  written by a version of `ef` in which sources could share a document;
 - **fresh** — in both, content current and config matching.
 
 * **Parameters:**
@@ -9344,7 +9371,15 @@ its `segment` and `embed` artifacts are [`materialize()`](_autosummary/ef.artifa
 (a cache hit if already computed — so a shared segment step runs once
 across configs), and every `(segment, vector)` pair is written into
 the config’s `vd` collection. Idempotent: re-materializing rewrites
-identical documents.
+identical documents. It does not look for documents to remove, such as those of
+a source that was renamed or of a line that is gone: [`refresh()`](_autosummary/ef.source_manager.html.md#ef.source_manager.SourceManager.refresh) does.
+
+The exception is a config that replaced another under its name: the documents of
+that one are deleted, those of every source, when the new ones are written. An
+index that holds nothing else, and has vectors of another width, is created
+again, before the first new one; of its settings, the name and the metric stay,
+and a [`searchable()`](_autosummary/ef.source_manager.html.md#ef.source_manager.SourceManager.searchable) taken before no longer reads it. Documents of a config
+that this manager never had under the name are left for [`refresh()`](_autosummary/ef.source_manager.html.md#ef.source_manager.SourceManager.refresh).
 
 * **Parameters:**
   * **config** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – the config to index — a name, a [`ConfigId`](_autosummary/ef.config.html.md#ef.config.ConfigId),
@@ -9440,9 +9475,12 @@ and `embedder` is a hosted-API provider spec (`"openai:…"` etc.),
 the key is forwarded to that adapter instead of relying on a server
 environment variable. Ignored for key-less embedders.
 
-Re-registering the same `name` replaces it. Two configs that resolve
-to the same [`PipelineSpec`](_autosummary/ef.config.html.md#ef.config.PipelineSpec) share one
-[`ConfigId`](_autosummary/ef.config.html.md#ef.config.ConfigId) (and one collection).
+Re-registering the same `name` with another pipeline replaces it: the
+former config is forgotten, and [`materialize()`](_autosummary/ef.source_manager.html.md#ef.source_manager.SourceManager.materialize) deletes its documents when
+it has written the new ones. Until then [`diagnose()`](_autosummary/ef.source_manager.html.md#ef.source_manager.SourceManager.diagnose) reports them as
+`misconfigured`. Two configs that resolve to the same
+[`PipelineSpec`](_autosummary/ef.config.html.md#ef.config.PipelineSpec) share one [`ConfigId`](_autosummary/ef.config.html.md#ef.config.ConfigId)
+(and one collection).
 
 ```pycon
 >>> import numpy as np
@@ -9613,18 +9651,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 18:19 UTC** from commit 85b90a2 on branch main, for **ef 0.1.30** (from pyproject.toml).
+This documentation was built on **2026-12-26 03:42 UTC** from commit 60312e0 on branch main, for **ef 0.1.31** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.30) is behind the latest release on PyPI (0.1.31): `pip install ef` gives newer code than these docs describe.
+- The documented version (0.1.31) is behind the latest release on PyPI (0.1.32): `pip install ef` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 85b90a205339cb8412b57d82556a6ecba5d9a9c3 |
+| Commit              | 60312e0bc7e4cb7c7544f34e59ef2557d9173079 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -9635,9 +9673,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ef                                                                     |
-| Run          | 51404736542                                                                   |
+| Run          | 51891752991                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 85b90a205339cb8412b57d82556a6ecba5d9a9c3 (in the history of the built commit) |
+| Event commit | 60312e0bc7e4cb7c7544f34e59ef2557d9173079 (in the history of the built commit) |
 
 ## Tools
 
@@ -9662,13 +9700,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.31, newer than the documented version (0.1.30).
+Latest release: 0.1.32, newer than the documented version (0.1.31).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ef && cd ef
-git checkout 85b90a205339cb8412b57d82556a6ecba5d9a9c3
+git checkout 60312e0bc7e4cb7c7544f34e59ef2557d9173079
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

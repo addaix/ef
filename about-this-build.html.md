@@ -1,17 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-23 18:19 UTC** from commit 85b90a2 on branch main, for **ef 0.1.30** (from pyproject.toml).
+This documentation was built on **2026-12-26 03:42 UTC** from commit 60312e0 on branch main, for **ef 0.1.31** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.30) is behind the latest release on PyPI (0.1.31): `pip install ef` gives newer code than these docs describe.
+- The documented version (0.1.31) is behind the latest release on PyPI (0.1.32): `pip install ef` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 85b90a205339cb8412b57d82556a6ecba5d9a9c3 |
+| Commit              | 60312e0bc7e4cb7c7544f34e59ef2557d9173079 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ef                                                                     |
-| Run          | 51404736542                                                                   |
+| Run          | 51891752991                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 85b90a205339cb8412b57d82556a6ecba5d9a9c3 (in the history of the built commit) |
+| Event commit | 60312e0bc7e4cb7c7544f34e59ef2557d9173079 (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.31, newer than the documented version (0.1.30).
+Latest release: 0.1.32, newer than the documented version (0.1.31).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ef && cd ef
-git checkout 85b90a205339cb8412b57d82556a6ecba5d9a9c3
+git checkout 60312e0bc7e4cb7c7544f34e59ef2557d9173079
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

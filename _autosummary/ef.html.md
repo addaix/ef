@@ -241,7 +241,7 @@ Example — wrap a plain function and embed two strings:
 | [`SourceManager`](#ef.SourceManager)([corpus, segmenter, embedder, ...])  | The heavy search facade — multi-config corpus indexing over one corpus.                                                   |
 | [`SearchHit`](#ef.SearchHit)(segment, score[, source_id])             | One ranked search result — a [`Segment`](ef.segments.html.md#ef.segments.Segment) and its score.  |
 | [`StalenessReport`](#ef.StalenessReport)(config[, orphan, missing, ...])    | The four staleness conditions of one config — what [`diagnose()`](#ef.diagnose) returns.   |
-| [`IndexedSource`](#ef.IndexedSource)(source_id, doc_ids, ...)             | The provenance a `vd` collection records for one source document.                                                         |
+| [`IndexedSource`](#ef.IndexedSource)(source_id, doc_ids, ...[, ...])      | The provenance a `vd` collection records for one source document.                                                         |
 | [`RefreshReport`](#ef.RefreshReport)(config, mode[, added, ...])          | The outcome of a refresh — what [`SourceManager.refresh()`](#ef.SourceManager.refresh) returns.         |
 | [`RefreshPlan`](#ef.RefreshPlan)([to_materialize, to_delete])           | What a refresh will do — [`plan_refresh()`](#ef.plan_refresh)'s output.                        |
 | [`RetrievalEvalReport`](#ef.RetrievalEvalReport)(metrics, per_query, ...)       | The outcome of [`evaluate_retrieval()`](#ef.evaluate_retrieval) — metrics over a query set.          |
@@ -1198,7 +1198,7 @@ True
 True
 ```
 
-### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes)
+### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1238,6 +1238,14 @@ likewise the distinct `config_hash` values.
 
 * **Type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### former_ids
+
+whether a document has the id that `ef` 0.1.31 or earlier gave
+it, which sources with a common piece shared: pieces may be missing.
+
+* **Type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### *class* ef.InstructionEmbedder(inner, `*`, query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
 
@@ -2046,7 +2054,15 @@ its `segment` and `embed` artifacts are [`materialize()`](ef.artifact_graph.html
 (a cache hit if already computed — so a shared segment step runs once
 across configs), and every `(segment, vector)` pair is written into
 the config’s `vd` collection. Idempotent: re-materializing rewrites
-identical documents.
+identical documents. It does not look for documents to remove, such as those of
+a source that was renamed or of a line that is gone: [`refresh()`](ef.refresh.html.md#module-ef.refresh) does.
+
+The exception is a config that replaced another under its name: the documents of
+that one are deleted, those of every source, when the new ones are written. An
+index that holds nothing else, and has vectors of another width, is created
+again, before the first new one; of its settings, the name and the metric stay,
+and a [`searchable()`](#ef.SourceManager.searchable) taken before no longer reads it. Documents of a config
+that this manager never had under the name are left for [`refresh()`](ef.refresh.html.md#module-ef.refresh).
 
 * **Parameters:**
   * **config** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – the config to index — a name, a [`ConfigId`](ef.config.html.md#ef.config.ConfigId),
@@ -2142,9 +2158,12 @@ and `embedder` is a hosted-API provider spec (`"openai:…"` etc.),
 the key is forwarded to that adapter instead of relying on a server
 environment variable. Ignored for key-less embedders.
 
-Re-registering the same `name` replaces it. Two configs that resolve
-to the same [`PipelineSpec`](ef.config.html.md#ef.config.PipelineSpec) share one
-[`ConfigId`](ef.config.html.md#ef.config.ConfigId) (and one collection).
+Re-registering the same `name` with another pipeline replaces it: the
+former config is forgotten, and [`materialize()`](#ef.SourceManager.materialize) deletes its documents when
+it has written the new ones. Until then [`diagnose()`](#ef.diagnose) reports them as
+`misconfigured`. Two configs that resolve to the same
+[`PipelineSpec`](ef.config.html.md#ef.config.PipelineSpec) share one [`ConfigId`](ef.config.html.md#ef.config.ConfigId)
+(and one collection).
 
 ```pycon
 >>> import numpy as np
@@ -2780,7 +2799,8 @@ exactly the buckets it belongs in:
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
 - **stale** — in both, but the recorded `source_hash` ≠ the current one;
-- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`;
+- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
+  written by a version of `ef` in which sources could share a document;
 - **fresh** — in both, content current and config matching.
 
 * **Parameters:**

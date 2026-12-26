@@ -49,11 +49,11 @@ True
 
 ### Classes
 
-| [`IndexedSource`](#ef.diagnostics.IndexedSource)(source_id, doc_ids, ...)          | The provenance a `vd` collection records for one source document.                                                       |
+| [`IndexedSource`](#ef.diagnostics.IndexedSource)(source_id, doc_ids, ...[, ...])   | The provenance a `vd` collection records for one source document.                                                       |
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | [`StalenessReport`](#ef.diagnostics.StalenessReport)(config[, orphan, missing, ...]) | The four staleness conditions of one config — what [`diagnose()`](#ef.diagnostics.diagnose) returns. |
 
-### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes)
+### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -93,6 +93,14 @@ likewise the distinct `config_hash` values.
 
 * **Type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### former_ids
+
+whether a document has the id that `ef` 0.1.31 or earlier gave
+it, which sources with a common piece shared: pieces may be missing.
+
+* **Type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### *class* ef.diagnostics.StalenessReport(config, orphan=(), missing=(), stale=(), misconfigured=(), fresh=())
 
@@ -154,7 +162,8 @@ exactly the buckets it belongs in:
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
 - **stale** — in both, but the recorded `source_hash` ≠ the current one;
-- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`;
+- **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
+  written by a version of `ef` in which sources could share a document;
 - **fresh** — in both, content current and config matching.
 
 * **Parameters:**

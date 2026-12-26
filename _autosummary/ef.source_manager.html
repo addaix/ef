@@ -469,7 +469,14 @@ its <code class="docutils literal notranslate"><span class="pre">segment</span><
 (a cache hit if already computed — so a shared segment step runs once
 across configs), and every <code class="docutils literal notranslate"><span class="pre">(segment,</span> <span class="pre">vector)</span></code> pair is written into
 the config’s <code class="docutils literal notranslate"><span class="pre">vd</span></code> collection. Idempotent: re-materializing rewrites
-identical documents.</p>
+identical documents. It does not look for documents to remove, such as those of
+a source that was renamed or of a line that is gone: <a class="reference internal" href="#ef.source_manager.SourceManager.refresh" title="ef.source_manager.SourceManager.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a> does.</p>
+<p>The exception is a config that replaced another under its name: the documents of
+that one are deleted, those of every source, when the new ones are written. An
+index that holds nothing else, and has vectors of another width, is created
+again, before the first new one; of its settings, the name and the metric stay,
+and a <a class="reference internal" href="#ef.source_manager.SourceManager.searchable" title="ef.source_manager.SourceManager.searchable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">searchable()</span></code></a> taken before no longer reads it. Documents of a config
+that this manager never had under the name are left for <a class="reference internal" href="#ef.source_manager.SourceManager.refresh" title="ef.source_manager.SourceManager.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -580,9 +587,12 @@ call <a class="reference internal" href="#ef.source_manager.SourceManager.materi
 and <code class="docutils literal notranslate"><span class="pre">embedder</span></code> is a hosted-API provider spec (<code class="docutils literal notranslate"><span class="pre">"openai:…"</span></code> etc.),
 the key is forwarded to that adapter instead of relying on a server
 environment variable. Ignored for key-less embedders.</p>
-<p>Re-registering the same <code class="docutils literal notranslate"><span class="pre">name</span></code> replaces it. Two configs that resolve
-to the same <a class="reference internal" href="ef.config.html#ef.config.PipelineSpec" title="ef.config.PipelineSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">PipelineSpec</span></code></a> share one
-<a class="reference internal" href="ef.config.html#ef.config.ConfigId" title="ef.config.ConfigId"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigId</span></code></a> (and one collection).</p>
+<p>Re-registering the same <code class="docutils literal notranslate"><span class="pre">name</span></code> with another pipeline replaces it: the
+former config is forgotten, and <a class="reference internal" href="#ef.source_manager.SourceManager.materialize" title="ef.source_manager.SourceManager.materialize"><code class="xref py py-meth docutils literal notranslate"><span class="pre">materialize()</span></code></a> deletes its documents when
+it has written the new ones. Until then <a class="reference internal" href="#ef.source_manager.SourceManager.diagnose" title="ef.source_manager.SourceManager.diagnose"><code class="xref py py-meth docutils literal notranslate"><span class="pre">diagnose()</span></code></a> reports them as
+<code class="docutils literal notranslate"><span class="pre">misconfigured</span></code>. Two configs that resolve to the same
+<a class="reference internal" href="ef.config.html#ef.config.PipelineSpec" title="ef.config.PipelineSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">PipelineSpec</span></code></a> share one <a class="reference internal" href="ef.config.html#ef.config.ConfigId" title="ef.config.ConfigId"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigId</span></code></a>
+(and one collection).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ef</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_embedder</span>
 </span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">sm</span> <span class="o">=</span> <span class="n">SourceManager</span><span class="p">([</span><span class="s1">'a'</span><span class="p">,</span> <span class="s1">'b'</span><span class="p">])</span>
@@ -773,7 +783,7 @@ beyond <code class="docutils literal notranslate"><span class="pre">pip</span> <
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=73657eb8"></script>
+<script src="../_static/documentation_options.js?v=d71dfaa1"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

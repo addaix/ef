@@ -216,11 +216,9 @@ so a second embedder or segmenter re-uses everything upstream of it.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">ef</span><span class="w"> </span><span class="kn">import</span> <span class="n">SourceManager</span>
 </span><span id="line-2">
 </span><span id="line-3"><span class="n">manager</span> <span class="o">=</span> <span class="n">SourceManager</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>  <span class="c1"># store= takes a vd backend's name or a vd client</span>
-</span><span id="line-4"><span class="n">manager</span><span class="o">.</span><span class="n">register_config</span><span class="p">(</span>
-</span><span id="line-5">    <span class="n">segmenter</span><span class="o">=</span><span class="s2">"recursive"</span><span class="p">,</span> <span class="n">embedder</span><span class="o">=</span><span class="s2">"openai:text-embedding-3-small"</span>
-</span><span id="line-6"><span class="p">)</span>
-</span><span id="line-7"><span class="n">manager</span><span class="o">.</span><span class="n">materialize</span><span class="p">()</span>
-</span><span id="line-8"><span class="n">index</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">searchable</span><span class="p">()</span>
+</span><span id="line-4"><span class="n">manager</span><span class="o">.</span><span class="n">register_config</span><span class="p">(</span><span class="n">segmenter</span><span class="o">=</span><span class="s2">"recursive"</span><span class="p">,</span> <span class="n">embedder</span><span class="o">=</span><span class="s2">"openai:text-embedding-3-small"</span><span class="p">)</span>
+</span><span id="line-5"><span class="n">manager</span><span class="o">.</span><span class="n">materialize</span><span class="p">()</span>
+</span><span id="line-6"><span class="n">index</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">searchable</span><span class="p">()</span>
 </span></code></pre></div>
 </div>
 </section>
@@ -336,7 +334,7 @@ there.</p>
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 18:19 UTC from <a href="https://github.com/addaix/ef/commit/85b90a205339cb8412b57d82556a6ecba5d9a9c3">85b90a2</a> (main) · ef 0.1.30 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-26 03:42 UTC from <a href="https://github.com/addaix/ef/commit/60312e0bc7e4cb7c7544f34e59ef2557d9173079">60312e0</a> (main) · ef 0.1.31 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -367,7 +365,7 @@ there.</p>
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=73657eb8"></script>
+<script src="_static/documentation_options.js?v=d71dfaa1"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

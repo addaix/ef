@@ -571,7 +571,7 @@ handle registry: <a class="reference internal" href="ef.service.html#ef.service.
 <tr class="row-even"><td><p><a class="reference internal" href="#ef.StalenessReport" title="ef.StalenessReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StalenessReport</span></code></a>(config[, orphan, missing, ...])</p></td>
 <td><p>The four staleness conditions of one config — what <a class="reference internal" href="#ef.diagnose" title="ef.diagnose"><code class="xref py py-func docutils literal notranslate"><span class="pre">diagnose()</span></code></a> returns.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ef.IndexedSource" title="ef.IndexedSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IndexedSource</span></code></a>(source_id, doc_ids, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ef.IndexedSource" title="ef.IndexedSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IndexedSource</span></code></a>(source_id, doc_ids, ...[, ...])</p></td>
 <td><p>The provenance a <code class="docutils literal notranslate"><span class="pre">vd</span></code> collection records for one source document.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#ef.RefreshReport" title="ef.RefreshReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RefreshReport</span></code></a>(config, mode[, added, ...])</p></td>
@@ -1661,7 +1661,7 @@ sensitivity at no real cost.</p></li>
 </dd></dl>
 <dl class="py class">
 <dt class="sig sig-object py" id="ef.IndexedSource">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ef.</span></span><span class="sig-name descname"><span class="pre">IndexedSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_hashes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_hashes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ef/diagnostics.html#IndexedSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.IndexedSource" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.IndexedSource'">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ef.</span></span><span class="sig-name descname"><span class="pre">IndexedSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_hashes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_hashes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">former_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ef/diagnostics.html#IndexedSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.IndexedSource" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.IndexedSource'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>The provenance a <code class="docutils literal notranslate"><span class="pre">vd</span></code> collection records for one source document.</p>
 <p>A source is segmented into several documents; they all carry the same
@@ -1709,6 +1709,17 @@ source — collecting the hashes as <strong>sets</strong> so a partially re-inde
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">frozenset</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="ef.IndexedSource.former_ids">
+<span class="sig-name descname"><span class="pre">former_ids</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.IndexedSource.former_ids" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.IndexedSource.former_ids'">¶</a></dt>
+<dd><p>whether a document has the id that <code class="docutils literal notranslate"><span class="pre">ef</span></code> 0.1.31 or earlier gave
+it, which sources with a common piece shared: pieces may be missing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -2603,7 +2614,14 @@ its <code class="docutils literal notranslate"><span class="pre">segment</span><
 (a cache hit if already computed — so a shared segment step runs once
 across configs), and every <code class="docutils literal notranslate"><span class="pre">(segment,</span> <span class="pre">vector)</span></code> pair is written into
 the config’s <code class="docutils literal notranslate"><span class="pre">vd</span></code> collection. Idempotent: re-materializing rewrites
-identical documents.</p>
+identical documents. It does not look for documents to remove, such as those of
+a source that was renamed or of a line that is gone: <a class="reference internal" href="ef.refresh.html#module-ef.refresh" title="ef.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a> does.</p>
+<p>The exception is a config that replaced another under its name: the documents of
+that one are deleted, those of every source, when the new ones are written. An
+index that holds nothing else, and has vectors of another width, is created
+again, before the first new one; of its settings, the name and the metric stay,
+and a <a class="reference internal" href="#ef.SourceManager.searchable" title="ef.SourceManager.searchable"><code class="xref py py-meth docutils literal notranslate"><span class="pre">searchable()</span></code></a> taken before no longer reads it. Documents of a config
+that this manager never had under the name are left for <a class="reference internal" href="ef.refresh.html#module-ef.refresh" title="ef.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2714,9 +2732,12 @@ call <a class="reference internal" href="#ef.SourceManager.materialize" title="e
 and <code class="docutils literal notranslate"><span class="pre">embedder</span></code> is a hosted-API provider spec (<code class="docutils literal notranslate"><span class="pre">"openai:…"</span></code> etc.),
 the key is forwarded to that adapter instead of relying on a server
 environment variable. Ignored for key-less embedders.</p>
-<p>Re-registering the same <code class="docutils literal notranslate"><span class="pre">name</span></code> replaces it. Two configs that resolve
-to the same <a class="reference internal" href="ef.config.html#ef.config.PipelineSpec" title="ef.config.PipelineSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">PipelineSpec</span></code></a> share one
-<a class="reference internal" href="ef.config.html#ef.config.ConfigId" title="ef.config.ConfigId"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigId</span></code></a> (and one collection).</p>
+<p>Re-registering the same <code class="docutils literal notranslate"><span class="pre">name</span></code> with another pipeline replaces it: the
+former config is forgotten, and <a class="reference internal" href="#ef.SourceManager.materialize" title="ef.SourceManager.materialize"><code class="xref py py-meth docutils literal notranslate"><span class="pre">materialize()</span></code></a> deletes its documents when
+it has written the new ones. Until then <a class="reference internal" href="#ef.diagnose" title="ef.diagnose"><code class="xref py py-meth docutils literal notranslate"><span class="pre">diagnose()</span></code></a> reports them as
+<code class="docutils literal notranslate"><span class="pre">misconfigured</span></code>. Two configs that resolve to the same
+<a class="reference internal" href="ef.config.html#ef.config.PipelineSpec" title="ef.config.PipelineSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">PipelineSpec</span></code></a> share one <a class="reference internal" href="ef.config.html#ef.config.ConfigId" title="ef.config.ConfigId"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigId</span></code></a>
+(and one collection).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">ef</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_embedder</span>
 </span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">sm</span> <span class="o">=</span> <span class="n">SourceManager</span><span class="p">([</span><span class="s1">'a'</span><span class="p">,</span> <span class="s1">'b'</span><span class="p">])</span>
@@ -3408,7 +3429,8 @@ exactly the buckets it belongs in:</p>
 <li><p><strong>orphan</strong> — in the collection, not in the corpus;</p></li>
 <li><p><strong>missing</strong> — in the corpus, not in the collection;</p></li>
 <li><p><strong>stale</strong> — in both, but the recorded <code class="docutils literal notranslate"><span class="pre">source_hash</span></code> ≠ the current one;</p></li>
-<li><p><strong>misconfigured</strong> — in both, but a recorded <code class="docutils literal notranslate"><span class="pre">config_hash</span></code> ≠ <code class="docutils literal notranslate"><span class="pre">config</span></code>;</p></li>
+<li><p><strong>misconfigured</strong> — in both, but a recorded <code class="docutils literal notranslate"><span class="pre">config_hash</span></code> ≠ <code class="docutils literal notranslate"><span class="pre">config</span></code>, or
+written by a version of <code class="docutils literal notranslate"><span class="pre">ef</span></code> in which sources could share a document;</p></li>
 <li><p><strong>fresh</strong> — in both, content current and config matching.</p></li>
 </ul>
 <dl class="field-list simple">
@@ -4847,6 +4869,7 @@ a reusable benchmark (<code class="docutils literal notranslate"><span class="pr
 <li><a :data-current="activeSection === '#ef.IndexedSource.doc_ids'" class="reference internal" href="#ef.IndexedSource.doc_ids"><code class="docutils literal notranslate"><span class="pre">IndexedSource.doc_ids</span></code></a></li>
 <li><a :data-current="activeSection === '#ef.IndexedSource.source_hashes'" class="reference internal" href="#ef.IndexedSource.source_hashes"><code class="docutils literal notranslate"><span class="pre">IndexedSource.source_hashes</span></code></a></li>
 <li><a :data-current="activeSection === '#ef.IndexedSource.config_hashes'" class="reference internal" href="#ef.IndexedSource.config_hashes"><code class="docutils literal notranslate"><span class="pre">IndexedSource.config_hashes</span></code></a></li>
+<li><a :data-current="activeSection === '#ef.IndexedSource.former_ids'" class="reference internal" href="#ef.IndexedSource.former_ids"><code class="docutils literal notranslate"><span class="pre">IndexedSource.former_ids</span></code></a></li>
 </ul>
 </li>
 <li><a :data-current="activeSection === '#ef.InstructionEmbedder'" class="reference internal" href="#ef.InstructionEmbedder"><code class="docutils literal notranslate"><span class="pre">InstructionEmbedder</span></code></a><ul>
@@ -5026,7 +5049,7 @@ a reusable benchmark (<code class="docutils literal notranslate"><span class="pr
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=73657eb8"></script>
+<script src="../_static/documentation_options.js?v=d71dfaa1"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

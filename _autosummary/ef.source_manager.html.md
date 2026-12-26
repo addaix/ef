@@ -300,7 +300,15 @@ its `segment` and `embed` artifacts are [`materialize()`](ef.artifact_graph.html
 (a cache hit if already computed — so a shared segment step runs once
 across configs), and every `(segment, vector)` pair is written into
 the config’s `vd` collection. Idempotent: re-materializing rewrites
-identical documents.
+identical documents. It does not look for documents to remove, such as those of
+a source that was renamed or of a line that is gone: [`refresh()`](#ef.source_manager.SourceManager.refresh) does.
+
+The exception is a config that replaced another under its name: the documents of
+that one are deleted, those of every source, when the new ones are written. An
+index that holds nothing else, and has vectors of another width, is created
+again, before the first new one; of its settings, the name and the metric stay,
+and a [`searchable()`](#ef.source_manager.SourceManager.searchable) taken before no longer reads it. Documents of a config
+that this manager never had under the name are left for [`refresh()`](#ef.source_manager.SourceManager.refresh).
 
 * **Parameters:**
   * **config** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – the config to index — a name, a [`ConfigId`](ef.config.html.md#ef.config.ConfigId),
@@ -396,9 +404,12 @@ and `embedder` is a hosted-API provider spec (`"openai:…"` etc.),
 the key is forwarded to that adapter instead of relying on a server
 environment variable. Ignored for key-less embedders.
 
-Re-registering the same `name` replaces it. Two configs that resolve
-to the same [`PipelineSpec`](ef.config.html.md#ef.config.PipelineSpec) share one
-[`ConfigId`](ef.config.html.md#ef.config.ConfigId) (and one collection).
+Re-registering the same `name` with another pipeline replaces it: the
+former config is forgotten, and [`materialize()`](#ef.source_manager.SourceManager.materialize) deletes its documents when
+it has written the new ones. Until then [`diagnose()`](#ef.source_manager.SourceManager.diagnose) reports them as
+`misconfigured`. Two configs that resolve to the same
+[`PipelineSpec`](ef.config.html.md#ef.config.PipelineSpec) share one [`ConfigId`](ef.config.html.md#ef.config.ConfigId)
+(and one collection).
 
 ```pycon
 >>> import numpy as np
