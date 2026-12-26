@@ -90,6 +90,14 @@ def test_materializing_again_writes_the_same_documents():
     assert set(sm.searchable().collection) == before
 
 
+def test_a_piece_keeps_its_document_when_others_move():
+    sm = SourceManager({"a": "one\ntwo"}, segmenter="lines", embedder=_embedder())
+    sm.materialize()
+    sm.corpus["a"] = "zero\none\ntwo"
+    sm.materialize()
+    assert _texts(sm.searchable().collection) == ["one", "two", "zero"]
+
+
 def test_a_parent_pointer_leads_to_the_parent_in_the_index():
     segmenter = hierarchical(["lines", lambda text: text.split()])
     sm = SourceManager(
@@ -118,6 +126,14 @@ def test_an_id_chosen_by_the_segmenter_is_kept_in_the_metadata():
     hits = sm.search(FOOTER, config="numbered", limit=2)
     assert [h.segment["metadata"]["segment_id"] for h in hits] == ["line-1", "line-1"]
     assert "segment_id" not in sm.search(FOOTER)[0].segment.get("metadata", {})
+
+
+def test_a_segment_id_in_the_metadata_of_the_caller_stays():
+    def mine(text):
+        yield {"text": text, "id": "whole", "metadata": {"segment_id": "mine"}}
+
+    idx = ingest(["alpha"], segmenter=mine, embedder=_embedder())
+    assert idx.search("alpha")[0].segment["metadata"]["segment_id"] == "mine"
 
 
 # -- an index written by an earlier version ----------------------------------
@@ -184,14 +200,19 @@ def test_a_config_can_be_replaced_by_one_of_another_width(step):
     assert not sm.diagnose()
 
 
+@pytest.mark.parametrize("former_layout", [False, True])
 @pytest.mark.parametrize("step", ["refresh", "rebuild"])
-def test_a_stored_index_of_another_width_is_replaced_on_request(step):
+def test_a_stored_index_of_another_width_is_replaced_on_request(step, former_layout):
     client = vd.connect("memory")
     ingest(["alpha", "beta"], embedder=_embedder(16), store=client)
+    collection = client.get_collection("ef_default")
+    if former_layout:
+        _former_layout(collection)
+    before = {key: collection[key] for key in collection}
     sm = SourceManager(["alpha", "beta"], embedder=_embedder(8), store=client)
-    with pytest.raises(Exception, match="[Dd]imension"):
+    with pytest.raises(ValueError, match="dimension"):
         sm.materialize()  # opened by mistake with another embedder: nothing is lost
-    assert len(client.get_collection("ef_default")) == 2
+    assert {key: collection[key] for key in collection} == before
     getattr(sm, step)()
     assert sm.search("beta", limit=1)[0].segment["text"] == "beta"
     assert not sm.diagnose()
@@ -235,27 +256,82 @@ def test_refreshing_after_a_replacement_is_not_undone_by_a_partial_materialize()
     assert not sm.diagnose()
 
 
-def test_a_name_that_moves_away_leaves_the_index_of_the_other_name():
-    sm = SourceManager(["alpha", "beta"])
-    sm.register_config("a", embedder=_embedder(16))
-    sm.materialize()
-    sm.register_config("b", embedder=_embedder(16))  # the same pipeline
-    assert sm.search("beta", config="b", limit=1)[0].segment["text"] == "beta"
-    sm.register_config("a", embedder=_embedder(8))
-    sm.materialize("a")
-    for name in ("a", "b"):
-        assert sm.search("beta", config=name, limit=1)[0].segment["text"] == "beta"
-        assert not sm.diagnose(name)
+def test_two_names_of_one_pipeline_then_one_moves_away():
+    for moving, staying in (("a", "b"), ("b", "a")):
+        sm = SourceManager(["alpha", "beta"])
+        for name in ("a", "b"):
+            sm.register_config(name, embedder=_embedder(16))
+        sm.materialize()
+        sm.register_config(moving, embedder=_embedder(8))
+        assert sm.materialize()["configs"] == 2
+        for name in (moving, staying):
+            assert sm.search("beta", config=name, limit=1)[0].segment["text"] == "beta"
+            assert not sm.diagnose(name)
 
 
-def test_a_name_that_joins_an_indexed_pipeline_shares_its_index():
-    sm = SourceManager(["alpha", "beta"])
-    sm.register_config("a", embedder=_embedder(16))
-    sm.register_config("b", embedder=_embedder(8))
+def test_a_stored_index_is_found_again_under_its_own_name():
+    client = vd.connect("memory")
+    sm = SourceManager(["alpha", "beta"], store=client)
+    sm.register_config("x", embedder=_embedder(16))
     sm.materialize()
-    sm.register_config("a", embedder=_embedder(8))
-    for name in ("a", "b"):
-        assert not sm.diagnose(name)
+    sm.register_config("y", embedder=_embedder(16))
+    sm.materialize()
+    again = SourceManager(["alpha", "beta"], store=client)
+    again.register_config("y", embedder=_embedder(16))
+    assert not again.diagnose("y")
+
+
+def test_only_the_documents_of_the_replaced_config_are_deleted():
+    client = vd.connect("memory")
+    right, wrong = _embedder(16, name="right"), _embedder(16, name="wrong")
+    corpus = {"a": "alpha", "b": "beta"}
+    SourceManager(corpus, embedder=right, store=client).materialize()
+    sm = SourceManager({**corpus, "c": "gamma"}, embedder=wrong, store=client)
+    sm.register_config("default", embedder=right)  # the mistake is put right
+    sm.materialize(sources=["c"])
+    assert not sm.diagnose()
+    assert _texts(sm.searchable().collection) == ["alpha", "beta", "gamma"]
+
+
+def test_materialize_leaves_the_documents_of_a_config_it_never_had():
+    client = vd.connect("memory")
+    first, second = _embedder(16, name="first"), _embedder(16, name="second")
+    SourceManager({"a": "alpha"}, embedder=first, store=client).materialize()
+    sm = SourceManager({"b": "beta"}, embedder=second, store=client)
+    sm.materialize()
+    assert _texts(sm.searchable().collection) == ["alpha", "beta"]
+
+
+def test_refresh_without_deletion_keeps_the_replaced_documents():
+    sm = SourceManager({"a": "one two\nthree"}, segmenter="lines", embedder=_embedder())
+    sm.materialize()
+    sm.register_config("default", segmenter="recursive", embedder=_embedder())
+    sm.refresh(mode="none")
+    assert _texts(sm.searchable().collection) == ["one two", "one two\nthree", "three"]
+    sm.materialize()
+    assert _texts(sm.searchable().collection) == ["one two\nthree"]
+
+
+def test_auto_refresh_goes_on_after_going_back_to_a_pipeline():
+    first = _embedder(16)
+    sm = SourceManager({"a": "alpha"}, embedder=first, auto_refresh=True)
+    sm.materialize()
+    sm.register_config("default", embedder=_embedder(8))
+    sm.register_config("default", embedder=first)
+    sm.corpus["b"] = "beta"
+    assert not sm.diagnose()
+
+
+@pytest.mark.parametrize("step", ["materialize", "refresh", "rebuild"])
+def test_an_emptied_index_takes_vectors_of_another_width(step):
+    client = vd.connect("memory")
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(16), store=client)
+    sm.materialize()
+    del sm.corpus["a"]
+    sm.refresh()
+    again = SourceManager({"b": "beta"}, embedder=_embedder(8), store=client)
+    getattr(again, step)()
+    assert not again.diagnose()
 
 
 def test_a_recreated_collection_keeps_its_name_and_metric():

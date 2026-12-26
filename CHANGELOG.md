@@ -12,9 +12,9 @@ The ids of indexed segments change. An index built by an earlier version still o
 answers; `diagnose` reports its sources as misconfigured, and `materialize`, `refresh` or
 `rebuild` brings it up to date, once.
 
-- An index keeps every segment of every source: a text that two sources share, or that one source repeats, no longer overwrites the other copy, and deleting one source leaves the text of the other. The `id` of a search result is now made from the source, the place and the segment; `parent_id` follows. An id chosen by a custom segmenter is in `metadata["segment_id"]`
-- `register_config` with a name already in use forgets the former config, as documented: `materialize` replaces its documents, also when the new embedder has another width, and `refresh` and `rebuild` do so for a stored index too
-- A name registered for a pipeline that is already indexed shares its index
+- An index keeps every segment of every source: a text that two sources share, or that one source repeats, no longer overwrites the other copy, and deleting one source leaves the text of the other. The `id` of a search result is now made from the source and the segment; `parent_id` follows. An id chosen by a custom segmenter is in `metadata["segment_id"]`, unless the segment has that key already
+- `register_config` with a name already in use forgets the former config, as documented, and `materialize` deletes its documents once it has the first new vectors
+- An index that a full `refresh`, a `rebuild` or a replaced config leaves empty takes vectors of another width
 
 The rest of this section came with 0.1.31.
 
