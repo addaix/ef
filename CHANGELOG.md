@@ -8,6 +8,17 @@ published to PyPI). Entries are commit subjects and PR titles, verbatim.
 
 ## [Unreleased]
 
+The ids of indexed segments change. An index built by an earlier version still opens and
+answers; `diagnose` reports its sources as misconfigured, and `materialize`, `refresh` or
+`rebuild` brings it up to date, once.
+
+- An index keeps every segment of every source: a text that two sources share, or that one source repeats, no longer overwrites the other copy, and deleting one source leaves the text of the other. The `id` of a search result is now made from the source and the segment; `parent_id` follows. An id chosen by a custom segmenter is in `metadata["segment_id"]`, unless the segment has that key already
+- `register_config` with a name already in use forgets the former config, as documented, and `materialize` deletes its documents when it has written the new ones
+- `materialize` and `ingest` add and rewrite, and copies that used to overwrite each other now stay: after renaming a source or editing one, `refresh` removes what is gone
+- An index that a full `refresh`, a `rebuild` or a replaced config leaves empty takes vectors of another width
+
+The rest of this section came with 0.1.31.
+
 Indexes built by an earlier version are computed again once, for configs that use
 overlapping chunks (the default), a wrapped segmenter, a token counter
 without a `tokenizer` name, a `FunctionSegmenter` with non-default settings or over a

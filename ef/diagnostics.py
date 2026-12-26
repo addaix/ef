@@ -55,6 +55,10 @@ from typing import Any
 from ef.config import ConfigId
 from ef.corpus import Corpus, content_hash
 
+#: Metadata key under which ``ef`` keeps the id a segment had before it was indexed.
+#: Documents written by ``ef`` 0.1.31 or earlier do not have it.
+SEGMENT_ID_KEY = "ef_segment_id"
+
 __all__ = [
     "IndexedSource",
     "StalenessReport",
@@ -85,12 +89,15 @@ class IndexedSource:
         source_hashes: the distinct ``source_hash`` values its documents record
             — a single-element set for a cleanly indexed source.
         config_hashes: likewise the distinct ``config_hash`` values.
+        former_ids: whether a document has the id that ``ef`` 0.1.31 or earlier gave
+            it, which sources with a common piece shared: pieces may be missing.
     """
 
     source_id: str
     doc_ids: tuple[str, ...]
     source_hashes: frozenset[str]
     config_hashes: frozenset[str]
+    former_ids: bool = False
 
 
 def indexed_state(collection: Any) -> dict[str, IndexedSource]:
@@ -115,9 +122,16 @@ def indexed_state(collection: Any) -> dict[str, IndexedSource]:
         if source_id is None:
             continue  # not an ef-written document — nothing to diagnose
         bucket = grouped.setdefault(
-            source_id, {"doc_ids": [], "source_hashes": set(), "config_hashes": set()}
+            source_id,
+            {
+                "doc_ids": [],
+                "source_hashes": set(),
+                "config_hashes": set(),
+                "former_ids": False,
+            },
         )
         bucket["doc_ids"].append(doc_id)
+        bucket["former_ids"] |= SEGMENT_ID_KEY not in metadata
         source_hash = metadata.get("source_hash")
         if source_hash is not None:
             bucket["source_hashes"].add(source_hash)
@@ -130,6 +144,7 @@ def indexed_state(collection: Any) -> dict[str, IndexedSource]:
             doc_ids=tuple(bucket["doc_ids"]),
             source_hashes=frozenset(bucket["source_hashes"]),
             config_hashes=frozenset(bucket["config_hashes"]),
+            former_ids=bucket["former_ids"],
         )
         for source_id, bucket in grouped.items()
     }
@@ -210,7 +225,8 @@ def diagnose(
     - **orphan** — in the collection, not in the corpus;
     - **missing** — in the corpus, not in the collection;
     - **stale** — in both, but the recorded ``source_hash`` ≠ the current one;
-    - **misconfigured** — in both, but a recorded ``config_hash`` ≠ ``config``;
+    - **misconfigured** — in both, but a recorded ``config_hash`` ≠ ``config``, or
+      written by a version of ``ef`` in which sources could share a document;
     - **fresh** — in both, content current and config matching.
 
     Args:
@@ -235,7 +251,7 @@ def diagnose(
     for source_id in sorted(corpus_ids & indexed_ids):
         entry = indexed[source_id]
         is_stale = entry.source_hashes != {current[source_id]}
-        is_misconfigured = entry.config_hashes != {config}
+        is_misconfigured = entry.config_hashes != {config} or entry.former_ids
         if is_stale:
             stale.append(source_id)
         if is_misconfigured:

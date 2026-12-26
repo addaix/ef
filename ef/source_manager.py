@@ -66,9 +66,10 @@ And the true light path — no ``embedder`` at all, nothing to install beyond
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, MutableMapping
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -82,10 +83,15 @@ from ef.corpus import (
     as_corpus,
     content_hash,
 )
-from ef.diagnostics import StalenessReport, diagnose, indexed_state
+from ef.diagnostics import (
+    SEGMENT_ID_KEY,
+    StalenessReport,
+    diagnose,
+    indexed_state,
+)
 from ef.embedder_adapters import as_embedder
 from ef.embedders import Embedder, EmbedderError
-from ef.hashing import sha256_hex
+from ef.hashing import canonical_json, sha256_hex
 from ef.ops import embed_step, segment_step
 from ef.refresh import (
     RefreshMode,
@@ -96,7 +102,7 @@ from ef.refresh import (
     refresh_on_change,
 )
 from ef.segmenter_adapters import as_segmenter
-from ef.segments import Segment, make_segment
+from ef.segments import Segment, make_segment, segment_id
 
 __all__ = [
     "DEFAULT_EMBEDDER",
@@ -136,6 +142,7 @@ _RESERVED_METADATA_KEYS = (
     "source_id",
     "source_hash",
     "config_hash",
+    SEGMENT_ID_KEY,
 )
 _PROMOTED_SEGMENT_FIELDS = ("parent_id", "index", "start", "end", "tokens")
 
@@ -257,6 +264,63 @@ def _coerce_embedder(embedder: Any, *, api_key: str | None = None) -> Embedder:
     return as_embedder(embedder)
 
 
+def _indexed_segments(source_id: str, segments: list[Segment]) -> list[Segment]:
+    """``segments`` as an index holds them: one id per source and segment.
+
+    A segment's own id tells its content only, so two sources with a common piece (a
+    footer, a licence), or one source that repeats a piece, would share a document. The
+    new id counts the repetitions, not the place, so a piece keeps it when others move.
+
+    A ``parent_id`` that names a segment of the same source follows it to its new id
+    (the first one, when the source repeats the parent). An id that the segmenter chose
+    itself, rather than derived from the content, is kept as ``metadata["segment_id"]``
+    (unless its metadata has that key already).
+
+    >>> footer = make_segment('All rights reserved.')
+    >>> indexed = _indexed_segments('a', [footer] * 2) + _indexed_segments('b', [footer])
+    >>> len({segment['id'] for segment in indexed})
+    3
+    """
+    seen: Counter[str] = Counter()
+    ids: list[str] = []
+    for segment in segments:
+        own_id = segment["id"]
+        ids.append(sha256_hex(canonical_json([source_id, own_id, seen[own_id]])))
+        seen[own_id] += 1
+    new_id: dict[str, str] = {}
+    for segment, index_id in zip(segments, ids):
+        new_id.setdefault(segment["id"], index_id)
+
+    def indexed(segment: Segment, index_id: str) -> Segment:
+        own_id, metadata = segment["id"], dict(segment.get("metadata") or {})
+        if own_id not in (
+            segment_id(segment["text"]),
+            segment_id(segment["text"], metadata),
+        ):
+            metadata.setdefault("segment_id", own_id)
+        metadata[SEGMENT_ID_KEY] = own_id
+        out: Segment = {**segment, "id": index_id, "metadata": metadata}
+        if "parent_id" in segment:
+            parent_id = segment["parent_id"]
+            out["parent_id"] = new_id.get(parent_id, parent_id)
+        return out
+
+    return [indexed(segment, index_id) for segment, index_id in zip(segments, ids)]
+
+
+def _drop_former_document(collection: Any, own_id: str, source_id: str) -> None:
+    """Delete the document an earlier version of ``ef`` wrote for a segment of a source.
+
+    It was stored under the segment's own id. When it is another source's document, it
+    stays: it may be the only copy that source has.
+    """
+    if own_id not in collection:
+        return
+    metadata = getattr(collection[own_id], "metadata", None) or {}
+    if metadata.get("source_id") == source_id and SEGMENT_ID_KEY not in metadata:
+        del collection[own_id]
+
+
 def _doc_metadata(
     segment: Segment, *, source_id: str, source_hash: str, config_hash: ConfigId
 ) -> dict[str, Any]:
@@ -278,6 +342,7 @@ def _hit_from_result(result: Mapping[str, Any]) -> SearchHit:
     source_id = meta.pop("source_id", None)
     meta.pop("source_hash", None)
     meta.pop("config_hash", None)
+    meta.pop(SEGMENT_ID_KEY, None)
     promoted = {k: meta.pop(k) for k in _PROMOTED_SEGMENT_FIELDS if k in meta}
     segment = make_segment(
         result["text"], id=result["id"], metadata=meta or None, **promoted
@@ -380,7 +445,10 @@ class SearchableCorpus:
 
 @dataclass
 class _Config:
-    """A registered config: its pipeline spec, its embedder, its ``vd`` collection."""
+    """A registered config: its pipeline spec, its embedder, its ``vd`` collection.
+
+    ``name`` is the one whose collection it is, when several names have this pipeline.
+    """
 
     name: str
     pipeline: PipelineSpec
@@ -455,6 +523,8 @@ class SourceManager:
         self._client, self._explicit_collection = _open_store(store)
         self._configs: dict[ConfigId, _Config] = {}
         self._names: dict[str, ConfigId] = {}
+        # by name: the configs it had before, whose documents its collection may hold
+        self._replaced: dict[str, set[ConfigId]] = {}
         self._default_config: ConfigId | None = None
         #: Configs that have been materialized at least once — auto-refresh
         #: only touches these (a never-indexed config is filled by materialize).
@@ -495,9 +565,12 @@ class SourceManager:
         the key is forwarded to that adapter instead of relying on a server
         environment variable. Ignored for key-less embedders.
 
-        Re-registering the same ``name`` replaces it. Two configs that resolve
-        to the same :class:`~ef.config.PipelineSpec` share one
-        :class:`~ef.config.ConfigId` (and one collection).
+        Re-registering the same ``name`` with another pipeline replaces it: the
+        former config is forgotten, and :meth:`materialize` deletes its documents when
+        it has written the new ones. Until then :meth:`diagnose` reports them as
+        ``misconfigured``. Two configs that resolve to the same
+        :class:`~ef.config.PipelineSpec` share one :class:`~ef.config.ConfigId`
+        (and one collection).
 
         >>> import numpy as np
         >>> from ef import as_embedder
@@ -517,10 +590,14 @@ class SourceManager:
         self.graph.register_op(seg_spec.op, seg_fn)
         self.graph.register_op(emb_spec.op, emb_fn)
         collection = self._collection_for(name, cid)
-        self._configs[cid] = _Config(
-            name=name, pipeline=pipeline, embedder=embedder_obj, collection=collection
-        )
+        former_cid = self._names.get(name)
         self._names[name] = cid
+        if former_cid is not None and former_cid != cid:
+            replaced = self._replaced.setdefault(name, set())
+            replaced.add(former_cid)
+            replaced.discard(cid)
+            self._leave(name, former_cid)
+        self._configs[cid] = _Config(name, pipeline, embedder_obj, collection)
         if name == "default":
             self._default_config = cid
         return cid
@@ -541,7 +618,15 @@ class SourceManager:
         (a cache hit if already computed — so a shared segment step runs once
         across configs), and every ``(segment, vector)`` pair is written into
         the config's ``vd`` collection. Idempotent: re-materializing rewrites
-        identical documents.
+        identical documents. It does not look for documents to remove, such as those of
+        a source that was renamed or of a line that is gone: :meth:`refresh` does.
+
+        The exception is a config that replaced another under its name: the documents of
+        that one are deleted, those of every source, when the new ones are written. An
+        index that holds nothing else, and has vectors of another width, is created
+        again, before the first new one; of its settings, the name and the metric stay,
+        and a :meth:`searchable` taken before no longer reads it. Documents of a config
+        that this manager never had under the name are left for :meth:`refresh`.
 
         Args:
             config: the config to index — a name, a :class:`~ef.config.ConfigId`,
@@ -560,7 +645,9 @@ class SourceManager:
         source_ids = None if sources is None else tuple(sources)
         total_segments = 0
         for cid in configs:
-            total_segments += self._materialize_config(cid, sources=source_ids)
+            total_segments += self._materialize_config(
+                cid, sources=source_ids, drop_replaced=True
+            )
         return {
             "configs": len(configs),
             "sources": len(self.corpus) if source_ids is None else len(source_ids),
@@ -568,7 +655,11 @@ class SourceManager:
         }
 
     def _materialize_config(
-        self, cid: ConfigId, *, sources: Iterable[str] | None = None
+        self,
+        cid: ConfigId,
+        *,
+        sources: Iterable[str] | None = None,
+        drop_replaced: bool = False,
     ) -> int:
         """Index the corpus (or a ``sources`` subset) through config ``cid``.
 
@@ -576,19 +667,34 @@ class SourceManager:
         auto-refresh knows to keep it live.
         """
         cfg = self._configs[cid]
+        replaced = self._replaced.get(cfg.name, set()) if drop_replaced else set()
+        was_empty = not len(cfg.collection)
         written = 0
         for batch in self._source_batches(cfg.pipeline, sources):
             for entry, vectors in self._embedded(cfg.pipeline, batch):
-                for segment, vector in zip(entry.segments, vectors):
-                    self._write_document(
-                        cfg.collection,
-                        segment,
-                        vector,
-                        entry.source_id,
-                        entry.leaf,
-                        cid,
-                    )
+                segments = _indexed_segments(entry.source_id, entry.segments)
+                for own, segment, vector in zip(entry.segments, segments, vectors):
+                    document = (segment, vector, entry.source_id, entry.leaf, cid)
+                    try:
+                        self._write_document(cfg.collection, *document)
+                    except Exception:
+                        if written or not self._wants_another_width(
+                            cfg.collection, vector, disposable=replaced
+                        ):
+                            raise
+                        self._recreate_collection(cfg)
+                        was_empty = True
+                        self._write_document(cfg.collection, *document)
+                    if not was_empty:
+                        _drop_former_document(
+                            cfg.collection, own["id"], entry.source_id
+                        )
                     written += 1
+        if written and replaced:
+            for doc_id, config_hash in _config_hashes(cfg.collection):
+                if config_hash in replaced:
+                    del cfg.collection[doc_id]
+            del self._replaced[cfg.name]
         self._materialized.add(cid)
         return written
 
@@ -1051,6 +1157,61 @@ class SourceManager:
             return self._names[config]
         raise KeyError(f"Unknown config {config!r}. Registered: {sorted(self._names)}.")
 
+    def _leave(self, name: str, cid: ConfigId) -> None:
+        """``name`` has another config now: forget ``cid``, unless another name has it.
+
+        That other name then gets its own collection, since ``name`` keeps the one it had.
+        """
+        others = [n for n, named_cid in self._names.items() if named_cid == cid]
+        if not others:
+            del self._configs[cid]
+        elif self._configs[cid].name == name:
+            other = others[-1]
+            self._configs[cid] = replace(
+                self._configs[cid],
+                name=other,
+                collection=self._collection_for(other, cid),
+            )
+
+    def _wants_another_width(
+        self, collection: Any, vector: Any, *, disposable: set[ConfigId]
+    ) -> bool:
+        """Whether ``collection`` refuses the width of ``vector``, and may be created again.
+
+        It may when it is ours and holds only documents of the ``disposable`` configs. A
+        document with nothing but a plain vector of that width tells a refused width from
+        any other error, such as a value that the collection does not take.
+        """
+        from vd import Document
+
+        width = len(_as_floats(vector))
+        if (
+            not width
+            or self._client is None
+            or any(
+                config_hash not in disposable
+                for _, config_hash in _config_hashes(collection)
+            )
+        ):
+            return False
+        probe = Document(
+            id="ef-probe", text="", vector=[1.0] * width, metadata={"probe": True}
+        )
+        try:
+            collection[probe.id] = probe
+        except Exception:
+            return True
+        del collection[probe.id]
+        return False
+
+    def _recreate_collection(self, cfg: _Config) -> None:
+        """Create a config's collection again, empty, so that it takes any width."""
+        name = cfg.collection.name
+        metric = getattr(cfg.collection, "metric", None)
+        options = {} if metric is None else {"metric": metric}
+        self._client.delete_collection(name)
+        cfg.collection = self._client.create_collection(name, **options)
+
     def _collection_for(self, name: str, cid: ConfigId) -> Any:
         """Get or create the ``vd`` collection backing config ``cid``."""
         if self._explicit_collection is not None:
@@ -1068,6 +1229,13 @@ class SourceManager:
             except KeyError:
                 pass
         return self._client.create_collection(collection_name)
+
+
+def _config_hashes(collection: Any) -> Iterator[tuple[str, ConfigId | None]]:
+    """Each document id of ``collection``, with the config that its document records."""
+    for doc_id in list(collection):
+        metadata = getattr(collection[doc_id], "metadata", None) or {}
+        yield doc_id, metadata.get("config_hash")
 
 
 def _collection_name(config_name: str) -> str:
