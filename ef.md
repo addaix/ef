@@ -1,4 +1,4 @@
-> built 2026-12-26 03:42 UTC from 60312e0 (main) · ef 0.1.31. Details: build_info.json
+> built 2026-12-28 16:32 UTC from 378edc0 (main) · ef 0.1.33. Details: build_info.json
 
 # index.html.md
 
@@ -1427,7 +1427,7 @@ True
 True
 ```
 
-### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
+### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False, segment_count=0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1475,6 +1475,18 @@ it, which sources with a common piece shared: pieces may be missing.
 
 * **Type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### segment_count
+
+how many documents the source should have, as they record it;
+0 when none does (`ef` 0.1.32 or earlier).
+
+* **Type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### *property* incomplete *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether some of the source’s documents are not there.
 
 ### *class* ef.InstructionEmbedder(inner, `*`, query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
 
@@ -2234,7 +2246,8 @@ Report how far one config’s index has drifted from the corpus.
 Computes the four staleness conditions — `orphan` / `missing` /
 `stale` / `misconfigured` — by comparing the config’s `vd`
 collection against the current corpus (see [`ef.diagnostics`](_autosummary/ef.diagnostics.html.md#module-ef.diagnostics)).
-Read-only: it changes nothing. [`refresh()`](_autosummary/ef.refresh.html.md#module-ef.refresh) acts on the result.
+Read-only: it changes no document (a collection that the store lost while it
+was created again is created, empty). [`refresh()`](_autosummary/ef.refresh.html.md#module-ef.refresh) acts on the result.
 
 ```pycon
 >>> sm = SourceManager({'a': 'alpha', 'b': 'beta'}, embedder='hashing')
@@ -3027,10 +3040,11 @@ exactly the buckets it belongs in:
 
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
-- **stale** — in both, but the recorded `source_hash` ≠ the current one;
+- **stale** — in both, but the recorded `source_hash` ≠ the current one, or
+  fewer documents than the source has segments;
 - **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
   written by a version of `ef` in which sources could share a document;
-- **fresh** — in both, content current and config matching.
+- **fresh** — in both, content current, complete and config matching.
 
 * **Parameters:**
   * **corpus** ([`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]] | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]) – the source corpus.
@@ -5569,7 +5583,8 @@ corpus for *what should be indexed*, and the current
 - `orphan` / `missing` partition the symmetric difference of the two id
   sets;
 - `stale` compares each indexed source’s recorded `source_hash` against a
-  freshly recomputed [`content_hash()`](_autosummary/ef.corpus.html.md#ef.corpus.content_hash);
+  freshly recomputed [`content_hash()`](_autosummary/ef.corpus.html.md#ef.corpus.content_hash), and the number of its documents
+  against the number of segments that they record;
 - `misconfigured` compares each document’s recorded `config_hash` against
   the config being diagnosed.
 
@@ -5605,7 +5620,7 @@ True
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | [`StalenessReport`](_autosummary/ef.diagnostics.html.md#ef.diagnostics.StalenessReport)(config[, orphan, missing, ...]) | The four staleness conditions of one config — what [`diagnose()`](_autosummary/ef.diagnostics.html.md#ef.diagnostics.diagnose) returns. |
 
-### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
+### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False, segment_count=0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -5653,6 +5668,18 @@ it, which sources with a common piece shared: pieces may be missing.
 
 * **Type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### segment_count
+
+how many documents the source should have, as they record it;
+0 when none does (`ef` 0.1.32 or earlier).
+
+* **Type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### *property* incomplete *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether some of the source’s documents are not there.
 
 ### *class* ef.diagnostics.StalenessReport(config, orphan=(), missing=(), stale=(), misconfigured=(), fresh=())
 
@@ -5713,10 +5740,11 @@ exactly the buckets it belongs in:
 
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
-- **stale** — in both, but the recorded `source_hash` ≠ the current one;
+- **stale** — in both, but the recorded `source_hash` ≠ the current one, or
+  fewer documents than the source has segments;
 - **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
   written by a version of `ef` in which sources could share a document;
-- **fresh** — in both, content current and config matching.
+- **fresh** — in both, content current, complete and config matching.
 
 * **Parameters:**
   * **corpus** ([`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]] | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]) – the source corpus.
@@ -9322,7 +9350,8 @@ Report how far one config’s index has drifted from the corpus.
 Computes the four staleness conditions — `orphan` / `missing` /
 `stale` / `misconfigured` — by comparing the config’s `vd`
 collection against the current corpus (see [`ef.diagnostics`](_autosummary/ef.diagnostics.html.md#module-ef.diagnostics)).
-Read-only: it changes nothing. [`refresh()`](_autosummary/ef.source_manager.html.md#ef.source_manager.SourceManager.refresh) acts on the result.
+Read-only: it changes no document (a collection that the store lost while it
+was created again is created, empty). [`refresh()`](_autosummary/ef.source_manager.html.md#ef.source_manager.SourceManager.refresh) acts on the result.
 
 ```pycon
 >>> sm = SourceManager({'a': 'alpha', 'b': 'beta'}, embedder='hashing')
@@ -9651,20 +9680,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-26 03:42 UTC** from commit 60312e0 on branch main, for **ef 0.1.31** (from pyproject.toml).
+This documentation was built on **2026-12-28 16:32 UTC** from commit 378edc0 on branch main, for **ef 0.1.33** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.31) is behind the latest release on PyPI (0.1.32): `pip install ef` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 60312e0bc7e4cb7c7544f34e59ef2557d9173079 |
+| Commit              | 378edc034ef3aff59b7f17b5c5d5e4b728258493 |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.1.33                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/ef             |
 
@@ -9673,15 +9700,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/ef                                                                     |
-| Run          | 51891752991                                                                   |
+| Run          | 52337297673                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 60312e0bc7e4cb7c7544f34e59ef2557d9173079 (in the history of the built commit) |
+| Event commit | 2c6e7fa9a27678b0dd5fe714463c29e4cd6c5a53 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -9700,14 +9727,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.32, newer than the documented version (0.1.31).
+Latest release: 0.1.33, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ef && cd ef
-git checkout 60312e0bc7e4cb7c7544f34e59ef2557d9173079
-pip install "epythet==0.2.32"
+git checkout 378edc034ef3aff59b7f17b5c5d5e4b728258493
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

@@ -5,21 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-26 03:42 UTC** from commit <a href="https://github.com/addaix/ef/commit/60312e0bc7e4cb7c7544f34e59ef2557d9173079"><code>60312e0</code></a> on branch <code>main</code>, for **ef 0.1.31** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-28 16:32 UTC** from commit <a href="https://github.com/addaix/ef/commit/378edc034ef3aff59b7f17b5c5d5e4b728258493"><code>378edc0</code></a> on branch <code>main</code>, for **ef 0.1.33** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.31) is behind the latest release on PyPI (0.1.32): `pip install ef` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/ef/commit/60312e0bc7e4cb7c7544f34e59ef2557d9173079"><code>60312e0bc7e4cb7c7544f34e59ef2557d9173079</code></a> |
+| Commit | <a href="https://github.com/addaix/ef/commit/378edc034ef3aff59b7f17b5c5d5e4b728258493"><code>378edc034ef3aff59b7f17b5c5d5e4b728258493</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | none |
+| Tags at this commit | <code>0.1.33</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/addaix/ef</code> |
 
@@ -28,15 +26,15 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>addaix/ef</code> |
-| Run | <a href="https://github.com/addaix/ef/actions/runs/51891752991">51891752991</a> |
+| Run | <a href="https://github.com/addaix/ef/actions/runs/52337297673">52337297673</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>60312e0bc7e4cb7c7544f34e59ef2557d9173079</code> (in the history of the built commit) |
+| Event commit | <code>2c6e7fa9a27678b0dd5fe714463c29e4cd6c5a53</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.32 |
+| epythet | 0.2.36 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -55,14 +53,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ef/0.1.32/">0.1.32</a>, newer than the documented version (0.1.31).
+Latest release: <a href="https://pypi.org/project/ef/0.1.33/">0.1.33</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/ef && cd ef
-git checkout 60312e0bc7e4cb7c7544f34e59ef2557d9173079
-pip install "epythet==0.2.32"
+git checkout 378edc034ef3aff59b7f17b5c5d5e4b728258493
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

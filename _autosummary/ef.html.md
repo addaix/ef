@@ -1198,7 +1198,7 @@ True
 True
 ```
 
-### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
+### *class* ef.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False, segment_count=0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1246,6 +1246,18 @@ it, which sources with a common piece shared: pieces may be missing.
 
 * **Type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### segment_count
+
+how many documents the source should have, as they record it;
+0 when none does (`ef` 0.1.32 or earlier).
+
+* **Type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### *property* incomplete *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether some of the source’s documents are not there.
 
 ### *class* ef.InstructionEmbedder(inner, `*`, query_instruction=None, document_instruction=None, classification_instruction=None, clustering_instruction=None)
 
@@ -2005,7 +2017,8 @@ Report how far one config’s index has drifted from the corpus.
 Computes the four staleness conditions — `orphan` / `missing` /
 `stale` / `misconfigured` — by comparing the config’s `vd`
 collection against the current corpus (see [`ef.diagnostics`](ef.diagnostics.html.md#module-ef.diagnostics)).
-Read-only: it changes nothing. [`refresh()`](ef.refresh.html.md#module-ef.refresh) acts on the result.
+Read-only: it changes no document (a collection that the store lost while it
+was created again is created, empty). [`refresh()`](ef.refresh.html.md#module-ef.refresh) acts on the result.
 
 ```pycon
 >>> sm = SourceManager({'a': 'alpha', 'b': 'beta'}, embedder='hashing')
@@ -2798,10 +2811,11 @@ exactly the buckets it belongs in:
 
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
-- **stale** — in both, but the recorded `source_hash` ≠ the current one;
+- **stale** — in both, but the recorded `source_hash` ≠ the current one, or
+  fewer documents than the source has segments;
 - **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
   written by a version of `ef` in which sources could share a document;
-- **fresh** — in both, content current and config matching.
+- **fresh** — in both, content current, complete and config matching.
 
 * **Parameters:**
   * **corpus** ([`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]] | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]) – the source corpus.

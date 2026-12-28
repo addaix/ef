@@ -415,7 +415,8 @@ config — the index stays live without an explicit
 <p>Computes the four staleness conditions — <code class="docutils literal notranslate"><span class="pre">orphan</span></code> / <code class="docutils literal notranslate"><span class="pre">missing</span></code> /
 <code class="docutils literal notranslate"><span class="pre">stale</span></code> / <code class="docutils literal notranslate"><span class="pre">misconfigured</span></code> — by comparing the config’s <code class="docutils literal notranslate"><span class="pre">vd</span></code>
 collection against the current corpus (see <a class="reference internal" href="ef.diagnostics.html#module-ef.diagnostics" title="ef.diagnostics"><code class="xref py py-mod docutils literal notranslate"><span class="pre">ef.diagnostics</span></code></a>).
-Read-only: it changes nothing. <a class="reference internal" href="#ef.source_manager.SourceManager.refresh" title="ef.source_manager.SourceManager.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a> acts on the result.</p>
+Read-only: it changes no document (a collection that the store lost while it
+was created again is created, empty). <a class="reference internal" href="#ef.source_manager.SourceManager.refresh" title="ef.source_manager.SourceManager.refresh"><code class="xref py py-meth docutils literal notranslate"><span class="pre">refresh()</span></code></a> acts on the result.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">sm</span> <span class="o">=</span> <span class="n">SourceManager</span><span class="p">({</span><span class="s1">'a'</span><span class="p">:</span> <span class="s1">'alpha'</span><span class="p">,</span> <span class="s1">'b'</span><span class="p">:</span> <span class="s1">'beta'</span><span class="p">},</span> <span class="n">embedder</span><span class="o">=</span><span class="s1">'hashing'</span><span class="p">)</span>
 </span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">sm</span><span class="o">.</span><span class="n">materialize</span><span class="p">()</span>
 </span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="nb">bool</span><span class="p">(</span><span class="n">sm</span><span class="o">.</span><span class="n">diagnose</span><span class="p">())</span>                  <span class="c1"># freshly indexed — in sync</span>
@@ -783,7 +784,7 @@ beyond <code class="docutils literal notranslate"><span class="pre">pip</span> <
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=d71dfaa1"></script>
+<script src="../_static/documentation_options.js?v=449df4d2"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

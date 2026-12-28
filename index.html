@@ -122,7 +122,7 @@
 <div id="content" role="main">
 
 <section id="ef-embedding-flow">
-<h1>ef — Embedding Flow<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef-embedding-flow">¶</a></h1>
+<span id="ef--embedding-flow"></span><h1>ef — Embedding Flow<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef-embedding-flow">¶</a></h1>
 <p><strong>A facade for boilerplate-less semantic search, corpus indexing, and
 RAG-plug-in readiness.</strong></p>
 <p><code class="docutils literal notranslate"><span class="pre">ef</span></code> makes the modern embedding pipeline — corpus → segment → embed → vector
@@ -207,7 +207,7 @@ little metadata. Composition wrappers — <code class="docutils literal notransl
 <p>For instruction-tuned models (E5-instruct, BGE, GTE, Qwen3-Embedding), condition the query side on the task: <code class="docutils literal notranslate"><span class="pre">InstructionEmbedder(inner,</span> <span class="pre">query_instruction="Represent</span> <span class="pre">this</span> <span class="pre">sentence</span> <span class="pre">for</span> <span class="pre">searching</span> <span class="pre">relevant</span> <span class="pre">passages:</span> <span class="pre">")</span></code> prefixes query texts and leaves documents bare, or pass <code class="docutils literal notranslate"><span class="pre">query_prompt=</span></code> / <code class="docutils literal notranslate"><span class="pre">prompt_names={"query":</span> <span class="pre">"query"}</span></code> to <code class="docutils literal notranslate"><span class="pre">sentence_transformers_embedder</span></code>. Either way the conditioned roles show up in <code class="docutils literal notranslate"><span class="pre">honored_input_types</span></code> and the instruction text is baked into <code class="docutils literal notranslate"><span class="pre">model_id</span></code>, so caches never mix vectors. Only trust this on an instruction-tuned model; on <code class="docutils literal notranslate"><span class="pre">all-MiniLM</span></code> it should be a near no-op.</p>
 </section>
 <section id="the-heavy-case-sourcemanager">
-<h2>The heavy case — <code class="docutils literal notranslate"><span class="pre">SourceManager</span></code><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#the-heavy-case-sourcemanager" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#the-heavy-case-sourcemanager'">¶</a></h2>
+<span id="the-heavy-case--sourcemanager"></span><h2>The heavy case — <code class="docutils literal notranslate"><span class="pre">SourceManager</span></code><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#the-heavy-case-sourcemanager" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#the-heavy-case-sourcemanager'">¶</a></h2>
 <p>For large or changing corpora, multiple segmentations/embedders, and explicit
 control, use <code class="docutils literal notranslate"><span class="pre">SourceManager</span></code>. Configs that share a pipeline step <strong>share its
 artifacts for free</strong> — the indexing core is a content-addressed producer graph,
@@ -234,7 +234,7 @@ so a second embedder or segmenter re-uses everything upstream of it.</p>
 </div>
 </section>
 <section id="rag-plug-in-evaluation">
-<h2>RAG plug-in &amp; evaluation<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#rag-plug-in-evaluation" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#rag-plug-in-evaluation'">¶</a></h2>
+<span id="rag-plug-in--evaluation"></span><h2>RAG plug-in &amp; evaluation<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#rag-plug-in-evaluation" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#rag-plug-in-evaluation'">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ef</span></code> hands a corpus to <em>your</em> RAG/agent framework and measures retrieval
 quality — it does not synthesize answers.</p>
 
@@ -334,7 +334,7 @@ there.</p>
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-26 03:42 UTC from <a href="https://github.com/addaix/ef/commit/60312e0bc7e4cb7c7544f34e59ef2557d9173079">60312e0</a> (main) · ef 0.1.31 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-28 16:32 UTC from <a href="https://github.com/addaix/ef/commit/378edc034ef3aff59b7f17b5c5d5e4b728258493">378edc0</a> (main) · ef 0.1.33 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -365,7 +365,7 @@ there.</p>
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=d71dfaa1"></script>
+<script src="_static/documentation_options.js?v=449df4d2"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

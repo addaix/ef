@@ -17,7 +17,8 @@ corpus for *what should be indexed*, and the current
 - `orphan` / `missing` partition the symmetric difference of the two id
   sets;
 - `stale` compares each indexed source’s recorded `source_hash` against a
-  freshly recomputed [`content_hash()`](ef.corpus.html.md#ef.corpus.content_hash);
+  freshly recomputed [`content_hash()`](ef.corpus.html.md#ef.corpus.content_hash), and the number of its documents
+  against the number of segments that they record;
 - `misconfigured` compares each document’s recorded `config_hash` against
   the config being diagnosed.
 
@@ -53,7 +54,7 @@ True
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
 | [`StalenessReport`](#ef.diagnostics.StalenessReport)(config[, orphan, missing, ...]) | The four staleness conditions of one config — what [`diagnose()`](#ef.diagnostics.diagnose) returns. |
 
-### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False)
+### *class* ef.diagnostics.IndexedSource(source_id, doc_ids, source_hashes, config_hashes, former_ids=False, segment_count=0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -101,6 +102,18 @@ it, which sources with a common piece shared: pieces may be missing.
 
 * **Type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### segment_count
+
+how many documents the source should have, as they record it;
+0 when none does (`ef` 0.1.32 or earlier).
+
+* **Type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
+
+#### *property* incomplete *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether some of the source’s documents are not there.
 
 ### *class* ef.diagnostics.StalenessReport(config, orphan=(), missing=(), stale=(), misconfigured=(), fresh=())
 
@@ -161,10 +174,11 @@ exactly the buckets it belongs in:
 
 - **orphan** — in the collection, not in the corpus;
 - **missing** — in the corpus, not in the collection;
-- **stale** — in both, but the recorded `source_hash` ≠ the current one;
+- **stale** — in both, but the recorded `source_hash` ≠ the current one, or
+  fewer documents than the source has segments;
 - **misconfigured** — in both, but a recorded `config_hash` ≠ `config`, or
   written by a version of `ef` in which sources could share a document;
-- **fresh** — in both, content current and config matching.
+- **fresh** — in both, content current, complete and config matching.
 
 * **Parameters:**
   * **corpus** ([`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]] | [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]) – the source corpus.

@@ -1,36 +1,38 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-26T03:42:06Z",
+  "built_at": "2026-12-28T16:32:20Z",
   "package": {
     "name": "ef",
-    "version": "0.1.31",
+    "version": "0.1.33",
     "display_name": "ef",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "60312e0bc7e4cb7c7544f34e59ef2557d9173079",
-    "short_commit": "60312e0",
+    "commit": "378edc034ef3aff59b7f17b5c5d5e4b728258493",
+    "short_commit": "378edc0",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.1.33"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/ef",
-    "commit_url": "https://github.com/addaix/ef/commit/60312e0bc7e4cb7c7544f34e59ef2557d9173079",
+    "commit_url": "https://github.com/addaix/ef/commit/378edc034ef3aff59b7f17b5c5d5e4b728258493",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/ef",
-    "sha": "60312e0bc7e4cb7c7544f34e59ef2557d9173079",
+    "sha": "2c6e7fa9a27678b0dd5fe714463c29e4cd6c5a53",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51891752991",
-    "run_url": "https://github.com/addaix/ef/actions/runs/51891752991",
+    "run_id": "52337297673",
+    "run_url": "https://github.com/addaix/ef/actions/runs/52337297673",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,20 +58,18 @@
   },
   "site": {
     "modules_documented": 20,
-    "objects_documented": 426
+    "objects_documented": 430
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.32",
-    "relation": "behind",
+    "latest": "0.1.33",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/ef && cd ef\ngit checkout 60312e0bc7e4cb7c7544f34e59ef2557d9173079\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/ef && cd ef\ngit checkout 378edc034ef3aff59b7f17b5c5d5e4b728258493\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.1.31) is behind the latest release on PyPI (0.1.32): `pip install ef` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

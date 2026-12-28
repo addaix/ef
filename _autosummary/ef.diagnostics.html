@@ -149,7 +149,8 @@ corpus for <em>what should be indexed</em>, and the current
 <li><p><code class="docutils literal notranslate"><span class="pre">orphan</span></code> / <code class="docutils literal notranslate"><span class="pre">missing</span></code> partition the symmetric difference of the two id
 sets;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">stale</span></code> compares each indexed source’s recorded <code class="docutils literal notranslate"><span class="pre">source_hash</span></code> against a
-freshly recomputed <a class="reference internal" href="ef.corpus.html#ef.corpus.content_hash" title="ef.corpus.content_hash"><code class="xref py py-func docutils literal notranslate"><span class="pre">content_hash()</span></code></a>;</p></li>
+freshly recomputed <a class="reference internal" href="ef.corpus.html#ef.corpus.content_hash" title="ef.corpus.content_hash"><code class="xref py py-func docutils literal notranslate"><span class="pre">content_hash()</span></code></a>, and the number of its documents
+against the number of segments that they record;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">misconfigured</span></code> compares each document’s recorded <code class="docutils literal notranslate"><span class="pre">config_hash</span></code> against
 the config being diagnosed.</p></li>
 </ul>
@@ -196,7 +197,7 @@ the graph. Acting on a <a class="reference internal" href="#ef.diagnostics.Stale
 </table>
 <dl class="py class">
 <dt class="sig sig-object py" id="ef.diagnostics.IndexedSource">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ef.diagnostics.</span></span><span class="sig-name descname"><span class="pre">IndexedSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_hashes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_hashes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">former_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ef/diagnostics.html#IndexedSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.diagnostics.IndexedSource" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.diagnostics.IndexedSource'">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ef.diagnostics.</span></span><span class="sig-name descname"><span class="pre">IndexedSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doc_ids</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_hashes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_hashes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">former_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">segment_count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ef/diagnostics.html#IndexedSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.diagnostics.IndexedSource" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.diagnostics.IndexedSource'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
 <p>The provenance a <code class="docutils literal notranslate"><span class="pre">vd</span></code> collection records for one source document.</p>
 <p>A source is segmented into several documents; they all carry the same
@@ -257,6 +258,22 @@ it, which sources with a common piece shared: pieces may be missing.</p>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
 </dd>
 </dl>
+</dd></dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="ef.diagnostics.IndexedSource.segment_count">
+<span class="sig-name descname"><span class="pre">segment_count</span></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.diagnostics.IndexedSource.segment_count" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.diagnostics.IndexedSource.segment_count'">¶</a></dt>
+<dd><p>how many documents the source should have, as they record it;
+0 when none does (<code class="docutils literal notranslate"><span class="pre">ef</span></code> 0.1.32 or earlier).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="ef.diagnostics.IndexedSource.incomplete">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">incomplete</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" rel="nofollow noopener" title="(in Python v3.15)"><span class="pre">bool</span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#ef.diagnostics.IndexedSource.incomplete" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#ef.diagnostics.IndexedSource.incomplete'">¶</a></dt>
+<dd><p>Whether some of the source’s documents are not there.</p>
 </dd></dl>
 </dd></dl>
 <dl class="py class">
@@ -319,10 +336,11 @@ exactly the buckets it belongs in:</p>
 <ul class="simple">
 <li><p><strong>orphan</strong> — in the collection, not in the corpus;</p></li>
 <li><p><strong>missing</strong> — in the corpus, not in the collection;</p></li>
-<li><p><strong>stale</strong> — in both, but the recorded <code class="docutils literal notranslate"><span class="pre">source_hash</span></code> ≠ the current one;</p></li>
+<li><p><strong>stale</strong> — in both, but the recorded <code class="docutils literal notranslate"><span class="pre">source_hash</span></code> ≠ the current one, or
+fewer documents than the source has segments;</p></li>
 <li><p><strong>misconfigured</strong> — in both, but a recorded <code class="docutils literal notranslate"><span class="pre">config_hash</span></code> ≠ <code class="docutils literal notranslate"><span class="pre">config</span></code>, or
 written by a version of <code class="docutils literal notranslate"><span class="pre">ef</span></code> in which sources could share a document;</p></li>
-<li><p><strong>fresh</strong> — in both, content current and config matching.</p></li>
+<li><p><strong>fresh</strong> — in both, content current, complete and config matching.</p></li>
 </ul>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -371,6 +389,8 @@ its <code class="docutils literal notranslate"><span class="pre">source_id</span
 <li><a :data-current="activeSection === '#ef.diagnostics.IndexedSource.source_hashes'" class="reference internal" href="#ef.diagnostics.IndexedSource.source_hashes"><code class="docutils literal notranslate"><span class="pre">IndexedSource.source_hashes</span></code></a></li>
 <li><a :data-current="activeSection === '#ef.diagnostics.IndexedSource.config_hashes'" class="reference internal" href="#ef.diagnostics.IndexedSource.config_hashes"><code class="docutils literal notranslate"><span class="pre">IndexedSource.config_hashes</span></code></a></li>
 <li><a :data-current="activeSection === '#ef.diagnostics.IndexedSource.former_ids'" class="reference internal" href="#ef.diagnostics.IndexedSource.former_ids"><code class="docutils literal notranslate"><span class="pre">IndexedSource.former_ids</span></code></a></li>
+<li><a :data-current="activeSection === '#ef.diagnostics.IndexedSource.segment_count'" class="reference internal" href="#ef.diagnostics.IndexedSource.segment_count"><code class="docutils literal notranslate"><span class="pre">IndexedSource.segment_count</span></code></a></li>
+<li><a :data-current="activeSection === '#ef.diagnostics.IndexedSource.incomplete'" class="reference internal" href="#ef.diagnostics.IndexedSource.incomplete"><code class="docutils literal notranslate"><span class="pre">IndexedSource.incomplete</span></code></a></li>
 </ul>
 </li>
 <li><a :data-current="activeSection === '#ef.diagnostics.StalenessReport'" class="reference internal" href="#ef.diagnostics.StalenessReport"><code class="docutils literal notranslate"><span class="pre">StalenessReport</span></code></a><ul>
@@ -393,7 +413,7 @@ its <code class="docutils literal notranslate"><span class="pre">source_id</span
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=d71dfaa1"></script>
+<script src="../_static/documentation_options.js?v=449df4d2"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

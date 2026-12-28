@@ -251,7 +251,8 @@ Report how far one config’s index has drifted from the corpus.
 Computes the four staleness conditions — `orphan` / `missing` /
 `stale` / `misconfigured` — by comparing the config’s `vd`
 collection against the current corpus (see [`ef.diagnostics`](ef.diagnostics.html.md#module-ef.diagnostics)).
-Read-only: it changes nothing. [`refresh()`](#ef.source_manager.SourceManager.refresh) acts on the result.
+Read-only: it changes no document (a collection that the store lost while it
+was created again is created, empty). [`refresh()`](#ef.source_manager.SourceManager.refresh) acts on the result.
 
 ```pycon
 >>> sm = SourceManager({'a': 'alpha', 'b': 'beta'}, embedder='hashing')
