@@ -454,6 +454,8 @@ class _Config:
     ``name`` is the one whose collection it is, when several names have this pipeline.
     ``lost`` has the name and the options of a collection that was being created again
     when the store failed: ``collection`` may not exist until that is done.
+    ``whole`` says that the whole corpus went through :meth:`SourceManager.materialize`
+    into this collection, also when that wrote nothing.
     """
 
     name: str
@@ -461,6 +463,7 @@ class _Config:
     embedder: Embedder
     collection: Any
     lost: tuple[str, dict[str, Any]] | None = None
+    whole: bool = False
 
 
 class SourceManager:
@@ -709,6 +712,7 @@ class SourceManager:
                     del cfg.collection[doc_id]
             del self._replaced[cfg.name]
         self._materialized.add(cid)
+        cfg.whole = cfg.whole or sources is None
         return written
 
     def _source_batches(
@@ -1124,8 +1128,9 @@ class SourceManager:
         ``auto_refresh=True`` seam). An ``added`` source is indexed, a
         ``modified`` one is replaced (delete-then-index), a ``deleted`` one is
         removed; a now-dead leaf is then cascaded out of the graph. An index that holds
-        only documents of a config that this one replaced waits for :meth:`materialize`,
-        except for a deletion.
+        only documents of a config that this one replaced waits until :meth:`materialize`
+        has gone through the whole corpus, except for a deletion. When that wrote nothing,
+        the first source that comes replaces those documents.
         """
         for cid in list(self._materialized):
             if cid not in self._configs:  # dropped since it was materialized
@@ -1136,7 +1141,9 @@ class SourceManager:
             if event.kind in ("modified", "deleted"):
                 self._delete_source_from_collection(cfg.collection, event.source_id)
             if event.kind in ("added", "modified") and event.source_id in self.corpus:
-                self._materialize_config(cid, sources=[event.source_id])
+                self._materialize_config(
+                    cid, sources=[event.source_id], drop_replaced=cfg.whole
+                )
         if event.kind in ("modified", "deleted") and event.old_hash:
             if event.old_hash not in self._live_leaves():
                 self.graph.delete_cascade(event.old_hash)
@@ -1144,7 +1151,7 @@ class SourceManager:
     def _waits(self, cfg: _Config) -> bool:
         """Whether the index of ``cfg`` holds nothing but what ``materialize`` will replace."""
         replaced = self._replaced.get(cfg.name)
-        if not replaced or not len(cfg.collection):
+        if cfg.whole or not replaced or not len(cfg.collection):
             return False
         return all(
             config_hash in replaced for _, config_hash in _config_hashes(cfg.collection)
@@ -1198,6 +1205,7 @@ class SourceManager:
                 self._configs[cid],
                 name=other,
                 collection=self._collection_for(other, cid),
+                whole=False,
             )
 
     def _wants_another_width(

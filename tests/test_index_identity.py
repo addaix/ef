@@ -767,17 +767,24 @@ def test_a_source_added_before_materialize_waits_and_is_then_there():
 
 
 def test_a_config_that_waits_does_not_hold_up_the_others():
-    first, second = _embedder(16), _embedder(8, name="second")
-    sm = SourceManager({"a": "alpha"}, embedder=first, auto_refresh=True)
+    """Several wait and several do not, so in any order one that waits comes before a live one."""
+    waiting, live = [f"w{i}" for i in range(4)], [f"live{i}" for i in range(4)]
+    first = {name: _embedder(16, name=name) for name in waiting}
+    sm = SourceManager({"a": "alpha"}, auto_refresh=True)
+    for name in live:
+        sm.register_config(name, embedder=_embedder(4, name=name))
+    for name in waiting:
+        sm.register_config(name, embedder=first[name])
     sm.materialize()
-    sm.register_config("default", embedder=second)
-    sm.materialize()
-    sm.register_config("default", embedder=first)
-    sm.register_config("live", embedder=_embedder(4, name="third"))
-    sm.materialize("live")
+    for name in waiting:
+        sm.register_config(name, embedder=_embedder(8, name=name + " second"))
+        sm.materialize(name)
+        sm.register_config(name, embedder=first[name])
     sm.corpus["b"] = "beta"
-    assert _texts(sm.searchable("live").collection) == ["alpha", "beta"]
-    assert _texts(sm.searchable("default").collection) == ["alpha"]
+    for name in live:
+        assert _texts(sm.searchable(name).collection) == ["alpha", "beta"]
+    for name in waiting:
+        assert _texts(sm.searchable(name).collection) == ["alpha"]
 
 
 @pytest.mark.parametrize(
@@ -838,3 +845,73 @@ def test_a_store_that_does_not_answer_is_not_taken_for_a_lost_collection(monkeyp
         with pytest.raises(ZeroDivisionError):
             sm.materialize()
     assert created == []
+
+
+@pytest.mark.parametrize("width", [8, 16])
+def test_a_source_after_materialize_of_an_empty_corpus_replaces_the_index(width):
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(16), auto_refresh=True)
+    sm.materialize()
+    sm.register_config("default", embedder=_embedder(width, name="second"))
+    del sm.corpus["a"]
+    sm.materialize()
+    assert _texts(sm.searchable().collection) == ["alpha"]  # nothing written: it stays
+    sm.materialize(sources=[])
+    sm.corpus["b"] = "beta"
+    assert _texts(sm.searchable().collection) == ["beta"]
+    sm.corpus["c"] = "gamma"
+    assert _texts(sm.searchable().collection) == ["beta", "gamma"]
+
+
+@pytest.mark.parametrize("width", [8, 16])
+def test_a_text_after_materialize_of_an_emptied_source_is_indexed(width):
+    sm = SourceManager(
+        {"a": "alpha"}, segmenter="lines", embedder=_embedder(16), auto_refresh=True
+    )
+    sm.materialize()
+    sm.register_config(
+        "default", segmenter="lines", embedder=_embedder(width, name="second")
+    )
+    sm.corpus["a"] = ""
+    sm.materialize()
+    sm.corpus["a"] = "alpha again"
+    assert _texts(sm.searchable().collection) == ["alpha again"]
+
+
+@pytest.mark.parametrize("width", [8, 16])
+def test_an_index_that_deletions_emptied_does_not_wait(width):
+    sm = _there_and_back(width)
+    del sm.corpus["a"], sm.corpus["b"]
+    sm.corpus["c"] = "gamma"
+    assert _texts(sm.searchable().collection) == ["gamma"]
+
+
+def test_an_index_with_one_source_of_the_config_does_not_wait():
+    sm = _there_and_back(16)
+    sm.refresh(sources=["a"], mode="scoped_full")
+    sm.corpus["a"] = "alpha, edited"
+    assert _texts(sm.searchable().collection) == ["alpha, edited", "beta"]
+
+
+def test_a_config_under_any_name_waits():
+    first, second = _embedder(16), _embedder(8, name="second")
+    sm = SourceManager({"a": "alpha"}, auto_refresh=True)
+    for embedder in (first, second):
+        sm.register_config("other", embedder=embedder)
+        sm.materialize()
+    sm.register_config("other", embedder=first)
+    sm.corpus["a"] = "alpha, edited"
+    assert _texts(sm.searchable("other").collection) == ["alpha"]
+
+
+def test_a_registration_that_failed_changes_nothing(monkeypatch):
+    client = vd.connect("memory")
+    shared = _embedder(16)
+    sm = SourceManager({"a": "alpha"}, embedder=shared, store=client)
+    sm.register_config("other", embedder=shared)
+    sm.materialize()
+    with monkeypatch.context() as m:
+        m.setattr(client, "get_collection", lambda name: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            sm.register_config("other", embedder=_embedder(16, name="b"))
+    sm.materialize()
+    assert _texts(sm.searchable("other").collection) == ["alpha"]
