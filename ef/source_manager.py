@@ -602,10 +602,14 @@ class SourceManager:
         collection = self._collection_for(name, cid)
         self._names[name] = cid
         if former_cid is not None and former_cid != cid:
+            try:
+                self._leave(name, former_cid)
+            except Exception:  # the store failed: the name keeps the config it had
+                self._names[name] = former_cid
+                raise
             replaced = self._replaced.setdefault(name, set())
             replaced.add(former_cid)
             replaced.discard(cid)
-            self._leave(name, former_cid)
         self._configs[cid] = _Config(name, pipeline, embedder_obj, collection)
         if name == "default":
             self._default_config = cid
@@ -1120,15 +1124,15 @@ class SourceManager:
         ``auto_refresh=True`` seam). An ``added`` source is indexed, a
         ``modified`` one is replaced (delete-then-index), a ``deleted`` one is
         removed; a now-dead leaf is then cascaded out of the graph. An index that holds
-        only documents of another config waits for :meth:`materialize`, except for a
-        deletion.
+        only documents of a config that this one replaced waits for :meth:`materialize`,
+        except for a deletion.
         """
         for cid in list(self._materialized):
             if cid not in self._configs:  # dropped since it was materialized
                 continue
             cfg = self._ready_config(cid)
-            if event.kind != "deleted" and not _may_hold(cfg.collection, cid):
-                continue  # only documents of another config: materialize replaces them
+            if event.kind != "deleted" and self._waits(cfg):
+                continue
             if event.kind in ("modified", "deleted"):
                 self._delete_source_from_collection(cfg.collection, event.source_id)
             if event.kind in ("added", "modified") and event.source_id in self.corpus:
@@ -1136,6 +1140,15 @@ class SourceManager:
         if event.kind in ("modified", "deleted") and event.old_hash:
             if event.old_hash not in self._live_leaves():
                 self.graph.delete_cascade(event.old_hash)
+
+    def _waits(self, cfg: _Config) -> bool:
+        """Whether the index of ``cfg`` holds nothing but what ``materialize`` will replace."""
+        replaced = self._replaced.get(cfg.name)
+        if not replaced or not len(cfg.collection):
+            return False
+        return all(
+            config_hash in replaced for _, config_hash in _config_hashes(cfg.collection)
+        )
 
     @staticmethod
     def _delete_source_from_collection(collection: Any, source_id: str) -> int:
@@ -1185,7 +1198,6 @@ class SourceManager:
                 self._configs[cid],
                 name=other,
                 collection=self._collection_for(other, cid),
-                lost=None,
             )
 
     def _wants_another_width(
@@ -1269,16 +1281,6 @@ def _config_hashes(collection: Any) -> Iterator[tuple[str, ConfigId | None]]:
     for doc_id in list(collection):
         metadata = getattr(collection[doc_id], "metadata", None) or {}
         yield doc_id, metadata.get("config_hash")
-
-
-def _may_hold(collection: Any, config: ConfigId) -> bool:
-    """Whether ``collection`` holds a document of ``config``, or nothing at all."""
-    empty = True
-    for _, config_hash in _config_hashes(collection):
-        if config_hash == config:
-            return True
-        empty = False
-    return empty
 
 
 def _collection_name(config_name: str) -> str:

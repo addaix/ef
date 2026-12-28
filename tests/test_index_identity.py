@@ -755,3 +755,86 @@ def test_every_call_after_a_loss_uses_a_collection_that_exists(monkeypatch, call
     assert _collection_name("default") in client
     kept = client.get_collection(_collection_name("default"))
     assert _texts(kept) == _texts(sm.searchable().collection)
+
+
+def test_a_source_added_before_materialize_waits_and_is_then_there():
+    sm = _there_and_back(8)
+    sm.corpus["c"] = "gamma"
+    assert _texts(sm.searchable().collection) == ["alpha", "beta"]
+    assert sm.diagnose().missing == ("c",)
+    sm.materialize()
+    assert _texts(sm.searchable().collection) == ["alpha", "beta", "gamma"]
+
+
+def test_a_config_that_waits_does_not_hold_up_the_others():
+    first, second = _embedder(16), _embedder(8, name="second")
+    sm = SourceManager({"a": "alpha"}, embedder=first, auto_refresh=True)
+    sm.materialize()
+    sm.register_config("default", embedder=second)
+    sm.materialize()
+    sm.register_config("default", embedder=first)
+    sm.register_config("live", embedder=_embedder(4, name="third"))
+    sm.materialize("live")
+    sm.corpus["b"] = "beta"
+    assert _texts(sm.searchable("live").collection) == ["alpha", "beta"]
+    assert _texts(sm.searchable("default").collection) == ["alpha"]
+
+
+@pytest.mark.parametrize(
+    "metadata", [{}, {"source_id": "x", "config_hash": "never registered here"}]
+)
+def test_documents_that_nothing_will_replace_do_not_stop_auto_refresh(metadata):
+    client = vd.connect("memory")
+    collection = client.create_collection(_collection_name("default"))
+    collection["0"] = vd.Document(
+        id="0", text="foreign", vector=[1.0] * 16, metadata=metadata
+    )
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(), store=client, auto_refresh=True)
+    sm.materialize()
+    del sm.corpus["a"]
+    sm.corpus["b"] = "beta"
+    collection = sm.searchable().collection
+    assert sorted(collection[k].text for k in collection) == ["beta", "foreign"]
+
+
+def test_a_registration_that_the_store_fails_can_be_done_again(monkeypatch):
+    client = vd.connect("memory")
+    shared = _embedder(16)
+    sm = SourceManager({"a": "alpha"}, embedder=shared, store=client)
+    sm.register_config("other", embedder=shared)
+    sm.materialize()
+    get = client.get_collection
+
+    def fail(name):
+        if name == _collection_name("default"):
+            raise OSError("the store went away")
+        return get(name)
+
+    before = sm.configs
+    with monkeypatch.context() as m:
+        m.setattr(client, "get_collection", fail)
+        with pytest.raises(OSError):
+            sm.register_config("other", embedder=_embedder(16, name="b"))
+    assert sm.configs == before
+    assert sm.search("alpha", config="other")[0].segment["text"] == "alpha"
+    sm.register_config("other", embedder=_embedder(16, name="b"))
+    sm.materialize()
+    assert [_texts(sm.searchable(n).collection) for n in before] == [["alpha"], ["alpha"]]
+
+
+def test_a_store_that_does_not_answer_is_not_taken_for_a_lost_collection(monkeypatch):
+    client = vd.connect("memory")
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(16), store=client)
+    sm.materialize()
+    sm.register_config("default", embedder=_embedder(8))
+    with monkeypatch.context() as m:
+        m.setattr(client, "create_collection", lambda *a, **k: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            sm.materialize()
+    created = []
+    with monkeypatch.context() as m:
+        m.setattr(client, "get_collection", lambda name: 1 / 0)
+        m.setattr(client, "create_collection", lambda *a, **k: created.append(a))
+        with pytest.raises(ZeroDivisionError):
+            sm.materialize()
+    assert created == []
