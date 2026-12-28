@@ -596,8 +596,10 @@ class SourceManager:
         cid = config_id(pipeline)
         self.graph.register_op(seg_spec.op, seg_fn)
         self.graph.register_op(emb_spec.op, emb_fn)
-        collection = self._collection_for(name, cid)
         former_cid = self._names.get(name)
+        if former_cid is not None:
+            self._ready_config(former_cid)  # a lost collection keeps its options
+        collection = self._collection_for(name, cid)
         self._names[name] = cid
         if former_cid is not None and former_cid != cid:
             replaced = self._replaced.setdefault(name, set())
@@ -605,8 +607,6 @@ class SourceManager:
             replaced.discard(cid)
             self._leave(name, former_cid)
         self._configs[cid] = _Config(name, pipeline, embedder_obj, collection)
-        if cid in self._materialized and not _may_hold(collection, cid):
-            self._materialized.discard(cid)  # another config took its place there
         if name == "default":
             self._default_config = cid
         return cid
@@ -846,7 +846,8 @@ class SourceManager:
         Computes the four staleness conditions — ``orphan`` / ``missing`` /
         ``stale`` / ``misconfigured`` — by comparing the config's ``vd``
         collection against the current corpus (see :mod:`ef.diagnostics`).
-        Read-only: it changes nothing. :meth:`refresh` acts on the result.
+        Read-only: it changes no document (a collection that the store lost while it
+        was created again is created, empty). :meth:`refresh` acts on the result.
 
         >>> sm = SourceManager({'a': 'alpha', 'b': 'beta'}, embedder='hashing')
         >>> _ = sm.materialize()
@@ -1118,12 +1119,16 @@ class SourceManager:
         The per-event worker behind :func:`~ef.refresh.refresh_on_change` (the
         ``auto_refresh=True`` seam). An ``added`` source is indexed, a
         ``modified`` one is replaced (delete-then-index), a ``deleted`` one is
-        removed; a now-dead leaf is then cascaded out of the graph.
+        removed; a now-dead leaf is then cascaded out of the graph. An index that holds
+        only documents of another config waits for :meth:`materialize`, except for a
+        deletion.
         """
         for cid in list(self._materialized):
             if cid not in self._configs:  # dropped since it was materialized
                 continue
             cfg = self._ready_config(cid)
+            if event.kind != "deleted" and not _may_hold(cfg.collection, cid):
+                continue  # only documents of another config: materialize replaces them
             if event.kind in ("modified", "deleted"):
                 self._delete_source_from_collection(cfg.collection, event.source_id)
             if event.kind in ("added", "modified") and event.source_id in self.corpus:

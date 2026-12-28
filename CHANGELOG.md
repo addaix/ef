@@ -17,8 +17,8 @@ answers; `diagnose` reports its sources as misconfigured, and `materialize`, `re
 - `materialize` and `ingest` add and rewrite, and copies that used to overwrite each other now stay: after renaming a source or editing one, `refresh` removes what is gone
 - An index that a full `refresh`, a `rebuild` or a replaced config leaves empty takes vectors of another width
 - A source of which only some documents were written, or are left, is reported by `diagnose` as stale, and `refresh` completes it. Each document now records the number of segments of its source; for an index written by 0.1.32 or earlier nothing changes until it is written again
-- When the store fails while a collection is created again for another width, the next call of the manager creates it, where every call failed until now
-- With `auto_refresh`, going back to a config whose documents another one replaced waits for `materialize`: an edit before that no longer takes the documents of the source out of the index
+- When the store fails while a collection is created again for another width, the next call of the manager creates it, empty, where every call failed until now: a `search` before `materialize` then finds nothing
+- With `auto_refresh`, a source that is added or edited while the index holds only documents of another config waits for `materialize`; the documents of an edited source no longer leave the index before that. A deletion is applied at once, as before
 
 The rest of this section came with 0.1.31.
 
