@@ -12,7 +12,8 @@ Condition        Definition
 ================ =============================================================
 **orphan**       vectors exist, but the source is gone from the corpus
 **missing**      the source exists, but nothing is indexed for it
-**stale**        the source changed since its vectors were computed
+**stale**        the source changed since its vectors were computed, or some of
+                 its documents are not there (a write that failed half way)
 **misconfigured** the vectors were built by a *different* pipeline (config)
 ================ =============================================================
 
@@ -24,7 +25,8 @@ corpus for *what should be indexed*, and the current
 - ``orphan`` / ``missing`` partition the symmetric difference of the two id
   sets;
 - ``stale`` compares each indexed source's recorded ``source_hash`` against a
-  freshly recomputed :func:`~ef.corpus.content_hash`;
+  freshly recomputed :func:`~ef.corpus.content_hash`, and the number of its documents
+  against the number of segments that they record;
 - ``misconfigured`` compares each document's recorded ``config_hash`` against
   the config being diagnosed.
 
@@ -59,6 +61,10 @@ from ef.corpus import Corpus, content_hash
 #: Documents written by ``ef`` 0.1.31 or earlier do not have it.
 SEGMENT_ID_KEY = "ef_segment_id"
 
+#: Metadata key under which each document records how many segments its source has.
+#: Documents written by ``ef`` 0.1.32 or earlier do not have it.
+SEGMENT_COUNT_KEY = "ef_segment_count"
+
 __all__ = [
     "IndexedSource",
     "StalenessReport",
@@ -91,6 +97,8 @@ class IndexedSource:
         config_hashes: likewise the distinct ``config_hash`` values.
         former_ids: whether a document has the id that ``ef`` 0.1.31 or earlier gave
             it, which sources with a common piece shared: pieces may be missing.
+        segment_count: how many documents the source should have, as they record it;
+            0 when none does (``ef`` 0.1.32 or earlier).
     """
 
     source_id: str
@@ -98,6 +106,12 @@ class IndexedSource:
     source_hashes: frozenset[str]
     config_hashes: frozenset[str]
     former_ids: bool = False
+    segment_count: int = 0
+
+    @property
+    def incomplete(self) -> bool:
+        """Whether some of the source's documents are not there."""
+        return len(self.doc_ids) < self.segment_count
 
 
 def indexed_state(collection: Any) -> dict[str, IndexedSource]:
@@ -128,10 +142,14 @@ def indexed_state(collection: Any) -> dict[str, IndexedSource]:
                 "source_hashes": set(),
                 "config_hashes": set(),
                 "former_ids": False,
+                "segment_count": 0,
             },
         )
         bucket["doc_ids"].append(doc_id)
         bucket["former_ids"] |= SEGMENT_ID_KEY not in metadata
+        bucket["segment_count"] = max(
+            bucket["segment_count"], int(metadata.get(SEGMENT_COUNT_KEY) or 0)
+        )
         source_hash = metadata.get("source_hash")
         if source_hash is not None:
             bucket["source_hashes"].add(source_hash)
@@ -145,6 +163,7 @@ def indexed_state(collection: Any) -> dict[str, IndexedSource]:
             source_hashes=frozenset(bucket["source_hashes"]),
             config_hashes=frozenset(bucket["config_hashes"]),
             former_ids=bucket["former_ids"],
+            segment_count=bucket["segment_count"],
         )
         for source_id, bucket in grouped.items()
     }
@@ -224,10 +243,11 @@ def diagnose(
 
     - **orphan** — in the collection, not in the corpus;
     - **missing** — in the corpus, not in the collection;
-    - **stale** — in both, but the recorded ``source_hash`` ≠ the current one;
+    - **stale** — in both, but the recorded ``source_hash`` ≠ the current one, or
+      fewer documents than the source has segments;
     - **misconfigured** — in both, but a recorded ``config_hash`` ≠ ``config``, or
       written by a version of ``ef`` in which sources could share a document;
-    - **fresh** — in both, content current and config matching.
+    - **fresh** — in both, content current, complete and config matching.
 
     Args:
         corpus: the source corpus.
@@ -250,7 +270,7 @@ def diagnose(
     fresh: list[str] = []
     for source_id in sorted(corpus_ids & indexed_ids):
         entry = indexed[source_id]
-        is_stale = entry.source_hashes != {current[source_id]}
+        is_stale = entry.source_hashes != {current[source_id]} or entry.incomplete
         is_misconfigured = entry.config_hashes != {config} or entry.former_ids
         if is_stale:
             stale.append(source_id)
