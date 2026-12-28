@@ -84,6 +84,7 @@ from ef.corpus import (
     content_hash,
 )
 from ef.diagnostics import (
+    SEGMENT_COUNT_KEY,
     SEGMENT_ID_KEY,
     StalenessReport,
     diagnose,
@@ -143,6 +144,7 @@ _RESERVED_METADATA_KEYS = (
     "source_hash",
     "config_hash",
     SEGMENT_ID_KEY,
+    SEGMENT_COUNT_KEY,
 )
 _PROMOTED_SEGMENT_FIELDS = ("parent_id", "index", "start", "end", "tokens")
 
@@ -299,6 +301,7 @@ def _indexed_segments(source_id: str, segments: list[Segment]) -> list[Segment]:
         ):
             metadata.setdefault("segment_id", own_id)
         metadata[SEGMENT_ID_KEY] = own_id
+        metadata[SEGMENT_COUNT_KEY] = len(segments)
         out: Segment = {**segment, "id": index_id, "metadata": metadata}
         if "parent_id" in segment:
             parent_id = segment["parent_id"]
@@ -343,6 +346,7 @@ def _hit_from_result(result: Mapping[str, Any]) -> SearchHit:
     meta.pop("source_hash", None)
     meta.pop("config_hash", None)
     meta.pop(SEGMENT_ID_KEY, None)
+    meta.pop(SEGMENT_COUNT_KEY, None)
     promoted = {k: meta.pop(k) for k in _PROMOTED_SEGMENT_FIELDS if k in meta}
     segment = make_segment(
         result["text"], id=result["id"], metadata=meta or None, **promoted
@@ -448,12 +452,15 @@ class _Config:
     """A registered config: its pipeline spec, its embedder, its ``vd`` collection.
 
     ``name`` is the one whose collection it is, when several names have this pipeline.
+    ``lost`` has the name and the options of a collection that was being created again
+    when the store failed: ``collection`` may not exist until that is done.
     """
 
     name: str
     pipeline: PipelineSpec
     embedder: Embedder
     collection: Any
+    lost: tuple[str, dict[str, Any]] | None = None
 
 
 class SourceManager:
@@ -598,6 +605,8 @@ class SourceManager:
             replaced.discard(cid)
             self._leave(name, former_cid)
         self._configs[cid] = _Config(name, pipeline, embedder_obj, collection)
+        if cid in self._materialized and not _may_hold(collection, cid):
+            self._materialized.discard(cid)  # another config took its place there
         if name == "default":
             self._default_config = cid
         return cid
@@ -666,7 +675,7 @@ class SourceManager:
         Returns the segment count written. Records ``cid`` as materialized so
         auto-refresh knows to keep it live.
         """
-        cfg = self._configs[cid]
+        cfg = self._ready_config(cid)
         replaced = self._replaced.get(cfg.name, set()) if drop_replaced else set()
         was_empty = not len(cfg.collection)
         written = 0
@@ -848,7 +857,7 @@ class SourceManager:
         ('a',)
         """
         cid = self._resolve_config(config)
-        cfg = self._configs[cid]
+        cfg = self._ready_config(cid)
         # `diagnose` here is the module-level function from ef.diagnostics.
         return diagnose(self.corpus, cfg.collection, cid)
 
@@ -901,7 +910,7 @@ class SourceManager:
                 "to refresh a subset of sources."
             )
         cid = self._resolve_config(config)
-        cfg = self._configs[cid]
+        cfg = self._ready_config(cid)
         report = diagnose(self.corpus, cfg.collection, cid)
         indexed = indexed_state(cfg.collection)
         plan = plan_refresh(report, mode=mode, scope=sources)
@@ -944,7 +953,7 @@ class SourceManager:
             a :class:`~ef.refresh.RefreshReport`.
         """
         cid = self._resolve_config(config)
-        cfg = self._configs[cid]
+        cfg = self._ready_config(cid)
         documents_removed = 0
         for doc_id in list(cfg.collection):
             del cfg.collection[doc_id]
@@ -970,7 +979,7 @@ class SourceManager:
         ``refresh(mode='full')``.
         """
         cid = self._resolve_config(config)
-        cfg = self._configs[cid]
+        cfg = self._ready_config(cid)
         report = diagnose(self.corpus, cfg.collection, cid)
         indexed = indexed_state(cfg.collection)
         removed = delete_source_documents(cfg.collection, indexed, report.orphan)
@@ -1029,7 +1038,7 @@ class SourceManager:
         pre-computed query vector; ``filter`` is a ``vd`` metadata filter.
         """
         cid = self._resolve_config(config)
-        cfg = self._configs[cid]
+        cfg = self._ready_config(cid)
         return _search_collection(
             cfg.collection, cfg.embedder, query, limit=limit, filter=filter
         )
@@ -1056,7 +1065,7 @@ class SourceManager:
     def searchable(self, config: str | ConfigId | None = None) -> SearchableCorpus:
         """Return a thin :class:`SearchableCorpus` bound to one config's index."""
         cid = self._resolve_config(config)
-        cfg = self._configs[cid]
+        cfg = self._ready_config(cid)
         return SearchableCorpus(cfg.collection, cfg.embedder, config=cid)
 
     # -- introspection ------------------------------------------------------
@@ -1112,9 +1121,9 @@ class SourceManager:
         removed; a now-dead leaf is then cascaded out of the graph.
         """
         for cid in list(self._materialized):
-            cfg = self._configs.get(cid)
-            if cfg is None:  # the config was dropped since it was materialized
+            if cid not in self._configs:  # dropped since it was materialized
                 continue
+            cfg = self._ready_config(cid)
             if event.kind in ("modified", "deleted"):
                 self._delete_source_from_collection(cfg.collection, event.source_id)
             if event.kind in ("added", "modified") and event.source_id in self.corpus:
@@ -1171,6 +1180,7 @@ class SourceManager:
                 self._configs[cid],
                 name=other,
                 collection=self._collection_for(other, cid),
+                lost=None,
             )
 
     def _wants_another_width(
@@ -1205,12 +1215,30 @@ class SourceManager:
         return False
 
     def _recreate_collection(self, cfg: _Config) -> None:
-        """Create a config's collection again, empty, so that it takes any width."""
+        """Create a config's collection again, empty, so that it takes any width.
+
+        When the store fails in between, the next use of the config goes on from there.
+        """
         name = cfg.collection.name
         metric = getattr(cfg.collection, "metric", None)
-        options = {} if metric is None else {"metric": metric}
+        cfg.lost = name, {} if metric is None else {"metric": metric}
         self._client.delete_collection(name)
-        cfg.collection = self._client.create_collection(name, **options)
+        self._ready(cfg)
+
+    def _ready_config(self, cid: ConfigId) -> _Config:
+        """The config ``cid``, with a collection that exists."""
+        return self._ready(self._configs[cid])
+
+    def _ready(self, cfg: _Config) -> _Config:
+        """``cfg``, once a collection that was lost is there again."""
+        if cfg.lost is not None:
+            name, options = cfg.lost
+            try:
+                cfg.collection = self._client.get_collection(name)
+            except KeyError:
+                cfg.collection = self._client.create_collection(name, **options)
+            cfg.lost = None
+        return cfg
 
     def _collection_for(self, name: str, cid: ConfigId) -> Any:
         """Get or create the ``vd`` collection backing config ``cid``."""
@@ -1236,6 +1264,16 @@ def _config_hashes(collection: Any) -> Iterator[tuple[str, ConfigId | None]]:
     for doc_id in list(collection):
         metadata = getattr(collection[doc_id], "metadata", None) or {}
         yield doc_id, metadata.get("config_hash")
+
+
+def _may_hold(collection: Any, config: ConfigId) -> bool:
+    """Whether ``collection`` holds a document of ``config``, or nothing at all."""
+    empty = True
+    for _, config_hash in _config_hashes(collection):
+        if config_hash == config:
+            return True
+        empty = False
+    return empty
 
 
 def _collection_name(config_name: str) -> str:

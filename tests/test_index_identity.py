@@ -491,3 +491,133 @@ def test_nothing_written_deletes_nothing():
     sm.register_config("default", embedder=_embedder(name="second"))
     sm.materialize(sources=[])
     assert _texts(sm.searchable().collection) == ["alpha", "beta"]
+
+
+# -- a write that fails half way ----------------------------------------------
+
+
+def _failing_at(monkeypatch, nth):
+    """Make the ``nth`` document of the next materialize fail, once."""
+    write, calls = SourceManager._write_document, iter(range(1, 1000))
+
+    def failing(*args):
+        if next(calls) == nth:
+            raise OSError("the store went away")
+        write(*args)
+
+    monkeypatch.setattr(SourceManager, "_write_document", staticmethod(failing))
+
+
+@pytest.mark.parametrize("mode", ["none", "incremental", "full"])
+def test_a_source_written_in_part_is_reported_and_completed(monkeypatch, mode):
+    corpus = {"a": "one\ntwo", "b": "three\nfour\nfive"}
+    sm = SourceManager(corpus, segmenter="lines", embedder=_embedder())
+    _failing_at(monkeypatch, 4)
+    with pytest.raises(OSError):
+        sm.materialize()
+    assert _texts(sm.searchable().collection, "b") == ["three"]
+    report = sm.diagnose()
+    assert (report.stale, report.missing, report.fresh) == (("b",), (), ("a",))
+    assert sm.refresh(mode=mode).modified == ("b",)
+    assert _texts(sm.searchable().collection, "b") == ["five", "four", "three"]
+    assert not sm.diagnose()
+
+
+def test_a_document_that_is_gone_is_reported():
+    sm = _two_sources()
+    sm.materialize()
+    collection = sm.searchable().collection
+    del collection[next(k for k in collection if collection[k].text == "alpha")]
+    assert sm.diagnose().stale == ("a",)
+
+
+def test_an_index_that_does_not_record_the_number_of_segments_is_not_stale():
+    """Such an index, of an earlier version, would else be embedded again for nothing."""
+    sm = _two_sources()
+    sm.materialize()
+    collection = sm.searchable().collection
+    for key in list(collection):
+        doc = collection[key]
+        metadata = {k: v for k, v in doc.metadata.items() if k != "ef_segment_count"}
+        collection[key] = vd.Document(
+            id=key, text=doc.text, vector=doc.vector, metadata=metadata
+        )
+    assert not sm.diagnose()
+
+
+def test_a_search_result_does_not_show_the_number_of_segments():
+    sm = _two_sources()
+    sm.materialize()
+    segment = sm.search("alpha", limit=1)[0].segment
+    assert "ef_segment_count" not in segment["metadata"]
+
+
+# -- a collection that could not be created again ------------------------------
+
+
+@pytest.mark.parametrize("step", ["materialize", "refresh", "rebuild"])
+@pytest.mark.parametrize("fails", ["delete_collection", "create_collection"])
+def test_a_collection_that_was_lost_is_created_at_the_next_try(monkeypatch, step, fails):
+    client = vd.connect("memory")
+    corpus = {"a": f"alpha\n{FOOTER}"}
+    sm = SourceManager(corpus, segmenter="lines", embedder=_embedder(16), store=client)
+    sm.materialize()
+    sm.register_config("default", segmenter="lines", embedder=_embedder(8))
+    real = getattr(client, fails)
+
+    def fail(name, **kwargs):
+        if fails == "delete_collection":
+            real(name)  # it is gone, and the answer is lost
+        raise OSError("the store went away")
+
+    monkeypatch.setattr(client, fails, fail)
+    with pytest.raises(OSError):
+        sm.materialize()
+    monkeypatch.undo()
+    getattr(sm, step)()
+    assert _texts(sm.searchable().collection) == [FOOTER, "alpha"]
+    assert not sm.diagnose() and sm.search("alpha", limit=1)[0].segment["text"] == "alpha"
+
+
+def test_a_lost_collection_keeps_its_metric(monkeypatch):
+    client = vd.connect("memory")
+    client.create_collection(_collection_name("default"), metric="dot")
+    sm = SourceManager({"a": "alpha"}, embedder=_embedder(16), store=client)
+    sm.materialize()
+    sm.register_config("default", embedder=_embedder(8))
+    create = client.create_collection
+    monkeypatch.setattr(client, "create_collection", lambda *a, **k: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        sm.materialize()
+    with pytest.raises(ZeroDivisionError):  # and says so for as long as it lasts
+        sm.search("alpha")
+    monkeypatch.setattr(client, "create_collection", create)
+    sm.materialize()
+    assert sm.searchable().collection.metric == "dot"
+
+
+# -- auto-refresh, there and back ----------------------------------------------
+
+
+@pytest.mark.parametrize("other_name", [False, True])
+@pytest.mark.parametrize("width", [8, 16])
+def test_an_edit_before_materialize_leaves_the_index_of_the_other_config(
+    width, other_name
+):
+    first, second = _embedder(16), _embedder(width, name="second")
+    sm = SourceManager({"a": "alpha", "b": "beta"}, embedder=first, auto_refresh=True)
+    sm.materialize()
+    if other_name:
+        sm.register_config("other", embedder=first)
+    sm.register_config("default", embedder=second)
+    sm.materialize()
+    sm.register_config("default", embedder=first)
+    sm.corpus["a"] = "alpha, edited"  # nothing of this config is indexed yet
+    assert _texts(sm.searchable("default").collection) == ["alpha", "beta"]
+    sm.materialize()
+    assert _texts(sm.searchable("default").collection) == ["alpha, edited", "beta"]
+    sm.corpus["b"] = "beta, edited"  # and now it is kept up to date again
+    assert _texts(sm.searchable("default").collection) == [
+        "alpha, edited",
+        "beta, edited",
+    ]
